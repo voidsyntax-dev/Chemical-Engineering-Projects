@@ -118,6 +118,39 @@ def apply_pfd(P):
                 return t
         return None
 
+    # units without a hand position (new exchangers, pumparound coolers, extra Claus stages ...): chain them off the placed
+    # unit that feeds them (or that they feed), on the first free spot, repeating until nothing more can be placed
+    def unit_free(x, y):
+        return all(abs(cx - x) >= 100 or abs(cy - y) >= 56 for cx, cy in centre.values())
+
+    def spot(px_, py_, sgn):
+        for dy in (0, 70, -70, 140, -140, 210, -210, 280, -280, 350, -350, 420, -420):
+            for dx in (110, 220, 330):
+                if unit_free(px_ + sgn * dx, py_ + dy):
+                    return px_ + sgn * dx, py_ + dy
+        return None
+
+    progress = True
+    while progress:
+        progress = False
+        for t in list(unplaced):
+            if kind[t] == "Recycle":
+                continue
+            par = [prod_unit(s) for s in ins[t] if s]
+            par = [p for p in par if p in centre and kind[p] != "Recycle"]
+            pos = None
+            if par:
+                pos = spot(centre[par[0]][0], centre[par[0]][1], 1)
+            else:
+                kids = [cons_unit(s) for s in outs[t] if s]
+                kids = [k for k in kids if k in centre and kind[k] != "Recycle"]
+                if kids:
+                    pos = spot(centre[kids[0]][0], centre[kids[0]][1], -1)
+            if pos:
+                centre[t] = pos
+                unplaced.remove(t)
+                progress = True
+
     # recycle (tear) blocks: sit just below-left of the unit their outlet stream feeds
     for t in list(unplaced):
         if kind[t] == "Recycle":

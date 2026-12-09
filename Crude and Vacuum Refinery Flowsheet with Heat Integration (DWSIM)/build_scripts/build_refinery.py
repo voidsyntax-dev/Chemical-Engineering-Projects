@@ -1,4 +1,4 @@
-"""Crude + vacuum refinery model in DWSIM (hybrid: cut-point towers for crude/vacuum, rigorous columns for light ends)."""
+﻿"""Crude + vacuum refinery model in DWSIM (hybrid: cut-point towers for crude/vacuum, rigorous columns for light ends)."""
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flowsheet_tools import *
@@ -6,11 +6,35 @@ import assay
 from System.Collections.Generic import Dictionary
 from pfd_layout import LANES
 from pfd_layout import apply_pfd
+from heat_integration import uses
 
 OUT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # models are saved one level up
 HI = os.environ.get("HEAT_INTEGRATION", "1") == "1"   # 1 = heat-recovery network, 0 = utility preheat/cooling
+SELF_FUEL = HI                                        # FH-100 burns the plant's own sweet fuel gas only in the integrated case
 EXTRA =["Nitrogen", "Oxygen", "Carbon dioxide", "Sulfur dioxide", "Hydrogen", "Sulfur",
          "Dimethyl disulfide", "Diethyl disulfide", "1-(Butyldisulfanyl)Butane"]
+
+# ---- tower design basis ---------------------------------------------------------------------------------------------
+# Standard crude-assay TBP cut windows (deg C): naphtha IBP-150, kerosene 150-250, diesel 250-340, AGO 340-375,
+# atmospheric residue 375+; vacuum: LVGO 375-470, HVGO 470-570, vacuum residue 570+.  The pre-fractionator removes
+# light naphtha/LPG (to 95 C); heavy naphtha (95-150 C) leaves the atmospheric tower overhead.
+CUT_PF = 95.0
+PF_TOP_T = 130.0                       # pre-fractionator top (dew-point) temperature, deg C
+ATM_PFZ, ATM_PTOP = 2.2, 1.4           # atmospheric flash-zone / top pressure, bar
+from heat_integration import ATM_COIL_T, DESALTER_PRE_T, FH_OUT_T   # single source for the furnace / desalter temperatures
+ATM_STEAM_KG_H = 8000.0                # total stripping steam (bottom + side strippers)
+ATM_TOP_T = 118.0                      # atmospheric overhead (naphtha + steam) dew-point region, deg C
+ATM_CUTS = [("OVHD", 150.0, 5.0), ("Kerosene", 250.0, 5.0), ("Diesel", 340.0, 5.0), ("AGO", 375.0, 5.0)]
+# side draw: (draw temperature deg C, tray pressure bar, pumparound / draw tag)
+ATM_DRAWS = {"Kerosene": (215.0, 6.0, "PA-1 Kerosene Draw Heat"), "Diesel": (285.0, 6.0, "PA-2 Diesel Draw Heat"),
+             "AGO": (335.0, 6.0, "PA-3 AGO Draw Heat")}
+BASE_HEATER_KW = 150257.0              # utility-heated base case: E-100 42797 + H101 27351 + FH-100 21412 + E-102 58697 kW
+VDU_PFZ = 0.08
+VDU_COIL_T = 405.0
+VDU_CUTS = [("OVHD", 375.0, 5.0), ("LVGO", 470.0, 5.0), ("HVGO", 570.0, 5.0)]
+# vacuum draws leave at pumparound pump discharge pressure (DWSIM's flash is unreliable for heavy cuts below ~2 bar)
+VDU_DRAWS = {"LVGO": (285.0, 5.0, "PA-4 LVGO Draw Heat"), "HVGO": (345.0, 5.0, "PA-5 HVGO Draw Heat"),
+             "Vacuum Residue": (375.0, 12.0, "VR Bottoms Quench")}
 
 S = {}      # streams by tag
 U = {}      # units by tag
@@ -67,7 +91,7 @@ def section_A(P):
     U["P-100"], E["W-P100"] = pump(P, "P-100", S["Crude Oil"], S["Crude Oil P"], 18.0 if HI else 16.0)
     S["Crude Oil Pre"] = P.stream("Crude Oil Pre")
     if not HI:
-        U["E-100"], E["E0"] = heater(P, "E-100 Preheat", S["Crude Oil P"], S["Crude Oil Pre"], T=145.0, dP=1.0)
+        U["E-100"], E["E0"] = heater(P, "E-100 Preheat", S["Crude Oil P"], S["Crude Oil Pre"], T=DESALTER_PRE_T, dP=1.0)
     S["Desalter Feed Mix"] = P.stream("Desalter Feed Mix")
     U["M-100"] = mixer(P, "M-100 Wash Water Mixer", [S["Crude Oil Pre"], S["Wash Water"]], S["Desalter Feed Mix"])
     S["Desalter Feed"] = P.stream("Desalter Feed")
@@ -85,7 +109,7 @@ def section_A(P):
 
     # fired heater FH-100: process side + combustion side
     S["Crude Oil H2"] = P.stream("Crude Oil H2")
-    U["FH-100"], E["FH-100 duty"] = heater(P, "FH-100", S["Crude Oil H1"], S["Crude Oil H2"], T=255.0, dP=3.0)
+    U["FH-100"], E["FH-100 duty"] = heater(P, "FH-100", S["Crude Oil H1"], S["Crude Oil H2"], T=FH_OUT_T, dP=3.0)
     fuel_x = {"Methane": 0.55, "Ethane": 0.20, "Propane": 0.08, "Hydrogen": 0.15, "Hydrogen sulfide": 0.02}
     S["Fuel Gas"] = P.stream("Fuel Gas", 40, 4.0, 1500.0, mole_to_mass(P, fuel_x))
     o2_per_mol = 0.55 * 2 + 0.20 * 3.5 + 0.08 * 5 + 0.15 * 0.5 + 0.02 * 1.5
@@ -144,14 +168,19 @@ def section_B(P):
     S["PF Feed"] = P.stream("PF Feed")
     U["V-101"] = valve(P, "V-101 PF Letdown", S["Crude Oil H2"], S["PF Feed"], Pout=4.5)
     # PRE-FRACTIONATING COLUMN (cut-point): light ends + naphtha overhead, stabilised crude bottoms
+    S["PF Overhead Hot"] = P.stream("PF Overhead Hot")
     S["PF Overhead"] = P.stream("PF Overhead")
     S["PF Bottoms"] = P.stream("PF Bottoms")
-    f = heavy_split(P, 150.0, 8.0)
-    U["PF"] = splitter_components(P, "PRE-FRACTIONATING COLUMN", S["PF Feed"], S["PF Overhead"], S["PF Bottoms"], f)
+    f = heavy_split(P, CUT_PF, 6.0)
+    U["PF"] = splitter_components(P, "PRE-FRACTIONATING COLUMN", S["PF Feed"], S["PF Overhead Hot"], S["PF Bottoms"], f)
+    # The splitter delivers the overhead at the feed temperature (~250 C). A real pre-fractionator top is at its dew
+    # point; the sensible heat between the two is taken out by the internal reflux, so it is removed here and not
+    # offered to the heat-recovery network (conservative).
+    U["PF Reflux"], E["PF Reflux"] = heater(P, "PF Top Reflux Heat", S["PF Overhead Hot"], S["PF Overhead"], T=PF_TOP_T, dP=0.2, cooler=True)
     # partial condenser E2 + reflux drum
     S["PF Overhead Cooled"] = P.stream("PF Overhead Cooled")
     cond_in = S["PF Overhead"]
-    if HI:      # overhead vapour first preheats the crude (exchanger H13, built in heat_integration), then is condensed
+    if HI and uses("PFO"):      # overhead vapour first preheats the crude (exchanger built in heat_integration), then is condensed
         S["PF Overhead HX"] = P.stream("PF Overhead HX")
         cond_in = S["PF Overhead HX"]
     U["E2"], E["E2"] = heater(P, "PF Condenser", cond_in, S["PF Overhead Cooled"], T=55.0, dP=0.3, cooler=True)
@@ -168,11 +197,18 @@ def section_B(P):
     U["P-102"], E["W-P102"] = pump(P, "P-102", S["Stabilised Crude"], S["Stabilised Crude P"], 10.0 if HI else 9.0)
     S["Stabilised Crude H1"] = P.stream("Stabilised Crude H1")
     if not HI:
-        U["E-102"], E["E10"] = heater(P, "E-102 Atm Furnace", S["Stabilised Crude P"], S["Stabilised Crude H1"], T=355.0, dP=4.0)
+        U["E-102"], E["E10"] = heater(P, "E-102 Atm Furnace", S["Stabilised Crude P"], S["Stabilised Crude H1"], T=ATM_COIL_T, dP=4.0)
     # ATMOSPHERIC UNIT (cut-point): OVHD / Kerosene / Diesel / AGO / residue
+    S["Atm Flash"] = P.stream("Atm Flash")
+    U["V-102"] = valve(P, "V-102 Atm Flash", S["Stabilised Crude H1"], S["Atm Flash"], Pout=ATM_PFZ)
+    # stripping steam (bottom + three side strippers, lumped) enters the flash zone and leaves with the overhead
+    S["Atm Steam"] = P.stream("Atm Stripping Steam", 400.0, 3.5, ATM_STEAM_KG_H, {"Water": 1.0})
     S["Atm Feed"] = P.stream("Atm Feed")
-    U["V-102"] = valve(P, "V-102 Atm Flash", S["Stabilised Crude H1"], S["Atm Feed"], Pout=2.2)
-    stages = [("OVHD", 165.0, 8.0), ("Kerosene", 245.0, 8.0), ("Diesel", 340.0, 8.0), ("AGO", 385.0, 8.0)]
+    U["M-STM"] = mixer(P, "M-STM Stripping Steam Mixer", [S["Atm Flash"], S["Atm Steam"]], S["Atm Feed"])
+    # Tower modelled as a cut-point mass split (TBP cuts below) plus an explicit energy balance: every product leaves
+    # at its real draw temperature / tray pressure, and the heat taken out between flash-zone and draw state is the
+    # pumparound + internal-reflux duty (reported, and offered to the heat-recovery network).
+    stages = ATM_CUTS
     rest = S["Atm Feed"]
     prods = {}
     for i, (nm, tcut, wd) in enumerate(stages):
@@ -183,9 +219,22 @@ def section_B(P):
         prods[nm] = prod
         rest = nxt
     S["Atm Residue"] = rest
-    # product coolers
+    # side draws at draw temperature and tray pressure (pumparound duty = removed heat)
+    draws = {}
+    for nm, (td, ptray, pa_tag) in ATM_DRAWS.items():
+        d = P.stream(nm + " Draw")
+        U["PA-" + nm], E["PA-" + nm] = heater(P, pa_tag, prods[nm], d, T=td, dP=ATM_PFZ - ptray, cooler=True)
+        draws[nm] = d
+    # overhead vapour at its dew point (reflux heat removed), then condensed
+    S["Atm OVHD Top"] = P.stream("Atm OVHD Top")
+    U["Atm Reflux"], E["Atm Reflux"] = heater(P, "Atm Top Reflux Heat", prods["OVHD"], S["Atm OVHD Top"], T=ATM_TOP_T, dP=ATM_PFZ - ATM_PTOP, cooler=True)
+    prods = dict(draws, OVHD=S["Atm OVHD Top"])
     S["OVHD Cooled"] = P.stream("OVHD Cooled")
-    U["E11"], E["E11"] = heater(P, "Atm Condenser", prods["OVHD"], S["OVHD Cooled"], T=45.0, dP=0.5, cooler=True)
+    ovhd_in = prods["OVHD"]
+    if HI and uses("NO"):        # overhead vapour first preheats the crude (exchanger built in heat_integration)
+        S["Atm OVHD HX"] = P.stream("Atm OVHD HX")
+        ovhd_in = S["Atm OVHD HX"]
+    U["E11"], E["E11"] = heater(P, "Atm Condenser", ovhd_in, S["OVHD Cooled"], T=45.0, dP=0.5, cooler=True)
     S["Atm OVHD Gas"] = P.stream("Atm OVHD Gas")
     S["OVHD Liquid"] = P.stream("OVHD Liquid")
     S["Atm Sour Water"] = P.stream("Atm Sour Water")
@@ -233,8 +282,6 @@ def section_C_cols(P):
     U["DEBUTANISER 2"], E["E7"], E["E8"] = rigorous_column(
         P, "DEBUTANISER 2", S["PF OVHD Liquid C1"], S["DB2 LPG liquid"], S["Naphtha 2"], 20, 10, 14.0, 15.0, 2.0,
         condenser="Partial_Condenser", vapor=S["DB2 Off gas"])
-    if HI:      # naphtha bottoms heat the crude (exchanger H12) before the naphtha cooler
-        U["RC-N2"] = recycle(P, S["Naphtha 2"], S["Naphtha 2 HX in"], "RC Naphtha 2")
     U["M-DB1"] = mixer(P, "M-DB1 LPG+FG", [S["DB1 LPG liquid"], S["DB1 Off gas"]], S["LPG + FG"])
     U["M-DB2"] = mixer(P, "M-DB2 LPG+FG S2", [S["DB2 LPG liquid"], S["DB2 Off gas"]], S["LPG + FG S2"])
 
@@ -271,12 +318,20 @@ def section_D(P):
     S["VDU Feed P"] = P.stream("VDU Feed P")
     U["P-104"], E["W-P104"] = pump(P, "P-104", S["Atm Residue"], S["VDU Feed P"], 8.0)
     S["VDU Feed H"] = P.stream("VDU Feed H")
-    U["VF-100"], E["E-VF"] = heater(P, "VF-100 Vacuum Furnace", S["VDU Feed P"], S["VDU Feed H"], T=405.0, dP=4.0)
+    U["VF-100"], E["E-VF"] = heater(P, "VF-100 Vacuum Furnace", S["VDU Feed P"], S["VDU Feed H"], T=VDU_COIL_T, dP=4.0)
     S["VDU Flash Zone"] = P.stream("VDU Flash Zone")
-    U["V-103"] = valve(P, "V-103 Vacuum Flash", S["VDU Feed H"], S["VDU Flash Zone"], Pout=0.08)
+    U["V-103"] = valve(P, "V-103 Vacuum Flash", S["VDU Feed H"], S["VDU Flash Zone"], Pout=VDU_PFZ)
     ov = {"Water": 0.0, "Hydrogen sulfide": 0.0}
-    prods, res = cut_chain(P, "VDU", S["VDU Flash Zone"],
-                           [("OVHD", 330.0, 8.0, ov), ("LVGO", 440.0, 10.0, ov), ("HVGO", 555.0, 10.0, ov)], "Vacuum Residue Hot")
+    prods, res = cut_chain(P, "VDU", S["VDU Flash Zone"], [(n, t, w_, ov) for n, t, w_ in VDU_CUTS], "Vacuum Residue Hot")
+    # draws at draw temperature (heat removed = pumparound / bottoms-quench duty)
+    vdraw = {}
+    for nm, (td, pd_, tag) in VDU_DRAWS.items():
+        src = res if nm == "Vacuum Residue" else prods[nm]
+        d = P.stream(nm + " Draw")
+        U["PA-" + nm], E["PA-" + nm] = heater(P, tag, src, d, T=td, dP=VDU_PFZ - pd_, cooler=True)
+        vdraw[nm] = d
+    prods.update({"LVGO": vdraw["LVGO"], "HVGO": vdraw["HVGO"]})
+    res = vdraw["Vacuum Residue"]
     S["VDU OVHD Cooled"] = P.stream("VDU OVHD Cooled")
     U["E-VO"], E["E-VO"] = heater(P, "VDU Condenser", prods["OVHD"], S["VDU OVHD Cooled"], T=45.0, dP=-1.42, cooler=True)
     S["Vacuum Gas"] = P.stream("Vacuum Gas")
@@ -288,9 +343,9 @@ def section_D(P):
     S["HVGO"] = P.stream("HVGO")
     S["Vacuum Residue"] = P.stream("Vacuum Residue")
     if not HI:
-        U["C-LVGO"], E["E-LVGO"] = heater(P, "LVGO Cooler", prods["LVGO"], S["LVGO"], T=90.0, dP=-2.92, cooler=True)
-        U["C-HVGO"], E["E-HVGO"] = heater(P, "HVGO Cooler", prods["HVGO"], S["HVGO"], T=130.0, dP=-2.92, cooler=True)
-        U["C-VR"], E["E-VR"] = heater(P, "VR Cooler", res, S["Vacuum Residue"], T=200.0, dP=-2.92, cooler=True)
+        U["C-LVGO"], E["E-LVGO"] = heater(P, "LVGO Cooler", prods["LVGO"], S["LVGO"], T=90.0, dP=0.5, cooler=True)
+        U["C-HVGO"], E["E-HVGO"] = heater(P, "HVGO Cooler", prods["HVGO"], S["HVGO"], T=130.0, dP=0.5, cooler=True)
+        U["C-VR"], E["E-VR"] = heater(P, "VR Cooler", res, S["Vacuum Residue"], T=200.0, dP=0.8, cooler=True)
 
 
 # ------------------------------------------------------------------ E: gas plant (amine, deethaniser, depropaniser)
@@ -398,11 +453,12 @@ def add_reactions(P):
           conv("Claus C2H6 burn", {"Ethane": -1, "Oxygen": -3.5, "Carbon dioxide": 2, "Water": 3}, "Ethane", 99.9, "Vapor"),
           conv("Claus C3H8 burn", {"Propane": -1, "Oxygen": -5, "Carbon dioxide": 3, "Water": 4}, "Propane", 99.9, "Vapor")]
     cl = {k: conv("Claus reaction " + k, {"Hydrogen sulfide": -2, "Sulfur dioxide": -1, "Sulfur": 3, "Water": 2},
-                  "Hydrogen sulfide", x, "Vapor") for k, x in (("thermal", 62.0), ("cat1", 70.0), ("cat2", 60.0))}
+                  "Hydrogen sulfide", x, "Vapor") for k, x in (("thermal", 62.0), ("cat1", 70.0), ("cat2", 60.0), ("cat3", 45.0))}
     hc.append(conv("Claus MeSH burn", {"Methyl mercaptan": -1, "Oxygen": -3, "Carbon dioxide": 1, "Sulfur dioxide": 1, "Water": 2}, "Methyl mercaptan", 99.9, "Vapor"))
     P.rset_claus_th = rset("Claus thermal", hc + [th1, cl["thermal"]])
     P.rset_claus_c1 = rset("Claus cat 1", [cl["cat1"]])
     P.rset_claus_c2 = rset("Claus cat 2", [cl["cat2"]])
+    P.rset_claus_c3 = rset("Claus cat 3", [cl["cat3"]])
     inc = [conv("Tail gas H2S burn", {"Hydrogen sulfide": -1, "Oxygen": -1.5, "Sulfur dioxide": 1, "Water": 1}, "Hydrogen sulfide", 99.9, "Vapor"),
            conv("Tail gas MeSH burn", {"Methyl mercaptan": -1, "Oxygen": -3, "Carbon dioxide": 1, "Sulfur dioxide": 1, "Water": 2}, "Methyl mercaptan", 99.9, "Vapor")]
     P.rset_incin = rset("Tail gas incineration", inc)
@@ -429,7 +485,7 @@ def section_F_naphtha(P):
     # bring each naphtha stream to 45 C / 8 bar before the header
     hdr = []
     for tag, pump_needed in (("Naphtha", False), ("Naphtha 2", False), ("OVHD Liquid", True)):
-        src = S["Naphtha 2 HX"] if (HI and tag == "Naphtha 2") else S[tag]
+        src = S[tag]
         if tag != "OVHD Liquid":
             cooled = P.stream(tag + " Cooled 45C")
             U["EN-" + tag], E["EN-" + tag] = heater(P, "EN-%s Cooler" % tag, src, cooled, T=45.0, dP=0.5, cooler=True)
@@ -516,9 +572,13 @@ def section_G1(P):
     S["Acid Gas 2"] = P.stream("Acid Gas 2")
     U["AM-2"] = amine_unit(P, "AM-2 Fuel Gas Amine Treater", S["Off Gas Header"], S["Sweet Fuel Gas"], S["Acid Gas 2"], h2s=0.999)
     # plant fuel gas: the firebox burns part of the sweet fuel gas, the rest is exported
-    S["Sweet FG Export"] = P.stream("Sweet Fuel Gas Export")
-    fg0 = S["Fuel Gas"].Phases[0].Properties.massflow * 3600
-    U["SP-FG"] = stream_splitter(P, "SP-FG Fuel Gas Splitter", S["Sweet Fuel Gas"], S["Fuel Gas"], S["Sweet FG Export"], fg0)
+    if SELF_FUEL:   # heat-integrated case: the plant's own fuel gas covers the (small) fired duty; otherwise import fuel gas
+        S["Sweet FG Export"] = P.stream("Sweet Fuel Gas Export")
+        fg0 = S["Fuel Gas"].Phases[0].Properties.massflow * 3600
+        S["Fuel Gas Calc"] = P.stream("Fuel Gas to FH-100 (calc)")
+        U["SP-FG"] = stream_splitter(P, "SP-FG Fuel Gas Splitter", S["Sweet Fuel Gas"], S["Fuel Gas Calc"], S["Sweet FG Export"], fg0)
+        # DWSIM cannot order a flowsheet this deep: the burner feed is decoupled from the gas plant with a Recycle block
+        U["RC-FG"] = recycle(P, S["Fuel Gas Calc"], S["Fuel Gas"], "RC Fuel Gas")
     S["Claus Feed Calc"] = P.stream("Claus Feed Calc (amine acid gas total)")
     S["Acid Gas 1 L"] = P.stream("Acid Gas 1 (2 bar)")
     S["Acid Gas 2 L"] = P.stream("Acid Gas 2 (2 bar)")
@@ -546,29 +606,48 @@ def section_G2(P):
     S["Claus Th Out"] = P.stream("Claus Thermal Out")
     S["Claus Th Liq"] = P.stream("Claus Thermal Liq")
     U["R-CL1"], E["R-CL1"] = reactor(P, "R-CL1 Thermal Reactor", S["Claus Th Feed"], S["Claus Th Out"], S["Claus Th Liq"], P.rset_claus_th, 1100.0)
-    stage_in = S["Claus Th Out"]
     sulfur_streams = [S["Claus Th Liq"]]
     sf = {c: 0.0 for c in P.comps}
     sf["Sulfur"] = 1.0
-    for i, (T_con, T_reac, rs) in enumerate(((160.0, 250.0, P.rset_claus_c1),), start=1):
-        P  # readability
-        cond = P.stream("Claus Cond %d Gas" % (i - 1)); sl = P.stream("Liquid Sulfur %d" % (i - 1))
-        U["CD%d" % (i - 1)], E["CD%d" % (i - 1)] = heater(P, "CD-%d Sulfur Condenser" % (i - 1), stage_in, P.stream("Claus Cond %d Out" % (i - 1)), T=T_con, dP=0.1, cooler=True)
-        co = P.objs["Claus Cond %d Out" % (i - 1)]
-        U["SS%d" % (i - 1)] = splitter_components(P, "SS-%d Sulfur Separator" % (i - 1), co, cond, sl, sf)
+
+    def condenser_sep(k, gas_in, T_con, label):
+        co = P.stream("Claus Cond %d Out" % k)
+        U["CD%d" % k], E["CD%d" % k] = heater(P, "CD-%d %s" % (k, label), gas_in, co, T=T_con, dP=0.1, cooler=True)
+        gas, sl = P.stream("Claus Cond %d Gas" % k), P.stream("Liquid Sulfur %d" % k)
+        U["SS%d" % k] = splitter_components(P, "SS-%d Sulfur Separator" % k, co, gas, sl, sf)
         sulfur_streams.append(sl)
-        ro = P.stream("Claus Cat %d Out" % i); rl = P.stream("Claus Cat %d Liq" % i)
+        return gas
+
+    def decouple(src, name):
+        """DWSIM cannot order a flowsheet chain this deep: each Claus stage gets a copy of the solved upstream gas, tied back with a Recycle."""
+        ph = src.Phases[0]
+        w_ = {c: (ph.Compounds[c].MassFraction or 0.0) for c in P.comps}
+        cp = P.stream(name, ph.Properties.temperature - 273.15, ph.Properties.pressure / 1e5, (ph.Properties.massflow or 0.0) * 3600, w_)
+        U["RC " + name] = recycle(P, src, cp, "RC " + name)
+        return cp
+
+    gas = condenser_sep(0, S["Claus Th Out"], 160.0, "Sulfur Condenser")
+    P.solve("Claus thermal stage")
+    # three catalytic stages (reheat to reactor T, convert, condense sulphur): ~97 % overall sulphur recovery
+    for k, (T_reac, rs, T_con, label) in enumerate(((250.0, P.rset_claus_c1, 160.0, "Sulfur Condenser"),
+                                                    (215.0, P.rset_claus_c2, 150.0, "Sulfur Condenser"),
+                                                    (190.0, P.rset_claus_c3, 125.0, "Final Sulfur Condenser")), start=1):
+        feed = decouple(gas, "Claus Stage %d Feed" % k)
+        ro, rl = P.stream("Claus Cat %d Out" % k), P.stream("Claus Cat %d Liq" % k)
         # reactor holds its own outlet temperature, so its duty includes the reheat
-        U["R-CL%d" % (i + 1)], E["R-CL%d" % (i + 1)] = reactor(P, "R-CL%d Catalytic Reactor %d (incl. reheat)" % (i + 1, i), cond, ro, rl, rs, T_reac)
+        U["R-CL%d" % (k + 1)], E["R-CL%d" % (k + 1)] = reactor(P, "R-CL%d Catalytic Reactor %d (incl. reheat)" % (k + 1, k), feed, ro, rl, rs, T_reac)
         sulfur_streams.append(rl)
-        stage_in = ro
-    cond = P.stream("Claus Cond 2 Gas")
-    sl = P.stream("Liquid Sulfur 2")
-    U["CD2"], E["CD2"] = heater(P, "CD-3 Final Sulfur Condenser", stage_in, P.stream("Claus Cond 2 Out"), T=125.0, dP=0.1, cooler=True)
-    U["SS2"] = splitter_components(P, "SS-3 Sulfur Separator", P.objs["Claus Cond 2 Out"], cond, sl, sf)
-    sulfur_streams.append(sl)
+        gas = condenser_sep(k, ro, T_con, label)
+        if k < 3:
+            P.solve("Claus stage %d" % k)
+    cond = gas
+    S["Liquid Sulfur Hot"] = P.stream("Liquid Sulfur Hot")
+    S["Liquid Sulfur Mix A"] = P.stream("Liquid Sulfur Mix A")        # DWSIM mixers take at most 6 inlets
+    U["M-S0"] = mixer(P, "M-S0 Sulfur Header A", sulfur_streams[:4], S["Liquid Sulfur Mix A"])
+    U["M-S"] = mixer(P, "M-S Sulfur Header", [S["Liquid Sulfur Mix A"]] + sulfur_streams[4:], S["Liquid Sulfur Hot"])
+    # sulphur pit: product leaves as liquid at 140 C (above its 119 C freezing point, below the 160 C viscosity maximum)
     S["Liquid Sulfur"] = P.stream("Liquid Sulfur")
-    U["M-S"] = mixer(P, "M-S Sulfur Header", sulfur_streams + [], S["Liquid Sulfur"])
+    U["SP-1"], E["SP-1"] = heater(P, "SP-1 Sulphur Pit Cooler", S["Liquid Sulfur Hot"], S["Liquid Sulfur"], T=140.0, dP=0.0, cooler=True)
     S["Claus Tail Gas"] = cond
     S["Incinerator Air"] = P.stream("Incinerator Air Feed", 25, 2.0, 100.0, {"Oxygen": 0.233, "Nitrogen": 0.767})
     S["Incin Feed"] = P.stream("Incin Feed")
@@ -630,7 +709,7 @@ def stream_mass(s):
     return (s.Phases[0].Properties.massflow or 0.0) * 3600
 
 
-FEEDS = ["Crude Oil", "Wash Water", "Fuel Gas", "Air", "MEROX Air N", "MEROX Air L", "Claus Air", "Incinerator Air"]
+FEEDS = ["Crude Oil", "Wash Water", "Atm Steam", "Fuel Gas", "Air","MEROX Air N", "MEROX Air L", "Claus Air", "Incinerator Air"]
 PRODUCTS = ["Brine", "PF Sour Water", "PF Vapor Sour Water", "PF Liquid Sour Water", "Atm Sour Water", "VDU Sour Water", "LPG Water",
             "Naphtha Water", "Regen Water", "LPG Dryer Water", "Flue Gas", "Flue Gas liq", "Sweet Naphtha", "MEROX Vent N", "Kerosene", "Diesel", "AGO",
             "Slop Distillate", "Vacuum Gas", "LVGO", "HVGO", "Vacuum Residue", "Sweet Propane", "Sweet C4 LPG", "Sweet Fuel Gas",
@@ -771,23 +850,32 @@ if __name__ == "__main__":
     if HI:
         print("\n=== HEAT-RECOVERY NETWORK ===")
         tot = 0.0
-        for n in range(1, 14):
-            hx = U["HX%d" % n]
+        import json as _j
+        netj = _j.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hx_network.json")))
+        for r in sorted(netj["exchangers"], key=lambda r: r["n"]):
+            hx = U["HX%d" % r["n"]]
             q = hx.HeatDuty or 0.0
             tot += q
-            print("%-44s Q=%8.0f kW  hot out %6.1f C  cold out %6.1f C  MITA %5.1f K  calc=%s" % (
-                hx.GraphicObject.Tag, q, hx.HotSideOutletTemperature - 273.15, hx.ColdSideOutletTemperature - 273.15,
-                hx.CalculatedMITA, hx.Calculated))
+            print("%-44s Q=%8.0f kW (design %6.0f)  hot out %6.1f C  cold out %6.1f C  MITA %5.1f K  area %6.0f m2  calc=%s" % (
+                hx.GraphicObject.Tag, q, r["Q"], hx.HotSideOutletTemperature - 273.15, hx.ColdSideOutletTemperature - 273.15,
+                hx.CalculatedMITA, r["A_m2"], hx.Calculated))
         print("Total recovered: %.0f kW" % tot)
-        trim = {k: abs(E[k].EnergyFlow or 0.0) for k in ("E0", "E1", "FH-100 duty", "E10")}
-        print("Remaining heater duties (kW):", {k: round(v) for k, v in trim.items()}, "| baseline: E0 36938, E1 31642, FH-100 22841, E10 47104")
-        print("Heater duty now %.0f kW vs 138525 kW baseline (-%.0f%%)" % (sum(trim.values()), 100 * (1 - sum(trim.values()) / 138525.0)))
+        trim = {k: abs(E[k].EnergyFlow or 0.0) for k in ("E0", "E1", "FH-100 duty", "E10") if k in E}
+        print("Remaining heater duties (kW):", {k: round(v) for k, v in trim.items()}, "| utility baseline: E0 42797, E1 27351, FH-100 21412, E10 58697")
+        print("Crude-train heater duty now %.0f kW vs %.0f kW baseline (-%.0f%%); with VF-100 (%.0f kW) total %.0f vs %.0f kW" % (
+            sum(trim.values()), BASE_HEATER_KW, 100 * (1 - sum(trim.values()) / BASE_HEATER_KW), abs(E["E-VF"].EnergyFlow or 0.0),
+            sum(trim.values()) + abs(E["E-VF"].EnergyFlow or 0.0), BASE_HEATER_KW + 14680.0))
     path = os.path.join(OUT_DIR, "Crude_Vacuum_Refinery_HeatIntegrated.dwxmz" if HI else "Crude_Vacuum_Refinery.dwxmz")
     import json as _json
     by, centre = apply_pfd(P)
     print('layout: %d objects, x up to %d, y %d..%d' % (len(by), max(g.X for g in by.values()), min(g.Y for g in by.values()), max(g.Y for g in by.values())))
     P.save(path)
     print("saved", path, "| total build+solve %.0fs" % (time.time() - t0))
+
+
+
+
+
 
 
 

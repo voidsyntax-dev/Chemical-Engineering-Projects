@@ -1,18 +1,37 @@
-﻿"""Crude/product heat-recovery network (11 exchangers) built into the DWSIM flowsheet.
+﻿"""Crude/product heat-recovery network built into the DWSIM flowsheet.
 
-Hot-side feeds are copies of the solved product-draw streams (hot_streams_baseline.json). That is exact here: the
-cut-point tower draw states depend only on the furnace outlet temperatures, which are specified, not on the preheat.
-The copies break the structural recycle (preheat -> tower -> products -> preheat) that DWSIM's solver cannot order.
-Exchanger targets come from hx_network.json (greedy MITA >= 15 K design on enthalpy curves).
+The network (hx_network.json, written by hen_design.py) comes from the pinch targeting + exchanger-level design on the REAL tower
+draw states (draw temperature, tray pressure, pumparound duty), not on flash-zone temperatures.  Hot-side feeds are copies of the
+solved tower draw streams (hot_streams.json); pumparound circuits are closed loops, so their hot sides are fixed circulation
+streams that carry the tower's pumparound duty.  The copies break the structural recycle (preheat -> tower -> draws -> preheat)
+that DWSIM's solver cannot order; a hot stream used a second time is torn with a copy updated between passes.
 """
 import json, os
 from flowsheet_tools import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOT_KEY = {"K": "Atm Kerosene Hot", "D": "Atm Diesel Hot", "A": "Atm AGO Hot",
-           "L": "VDU LVGO Hot", "HV": "VDU HVGO Hot", "V": "Vacuum Residue Hot"}
-HOT_NAME = {"K": "Kerosene", "D": "Diesel", "A": "AGO", "L": "LVGO", "HV": "HVGO", "V": "Vacuum Residue"}
+HOT_NAME = {"K": "Kerosene", "D": "Diesel", "A": "AGO", "L": "LVGO", "HV": "HVGO", "V": "Vacuum Residue", "NO": "Atm overhead",
+            "PFO": "PF overhead", "PA1": "PA-1 kerosene", "PA2": "PA-2 diesel", "PA4": "PA-4 LVGO", "PA5": "PA-5 HVGO"}
+TOWER_STREAM = {"K": "Kerosene Draw", "D": "Diesel Draw", "A": "AGO Draw", "L": "LVGO Draw", "HV": "HVGO Draw",
+                "V": "Vacuum Residue Draw", "NO": "Atm OVHD Top", "PFO": "PF Overhead"}
+PRODUCT = {"K": "Kerosene", "D": "Diesel", "A": "AGO", "L": "LVGO", "HV": "HVGO", "V": "Vacuum Residue"}
 PRODUCT_T = {"K": 60.0, "D": 70.0, "A": 90.0, "L": 90.0, "HV": 130.0, "V": 200.0}
+COOLER_TAG = {"K": ("Kerosene Cooler", "Ck", "Ek"), "D": ("Diesel Cooler", "Cd", "Ed"), "A": ("AGO Cooler", "Ca", "Ea"),
+              "L": ("LVGO Cooler", "C-LVGO", "E-LVGO"), "HV": ("HVGO Cooler", "C-HVGO", "E-HVGO"), "V": ("VR Cooler", "C-VR", "E-VR")}
+CROSS = {"C1": "crude", "C2": "desalted crude", "C3": "stab. crude"}
+ATM_COIL_T = 365.0                     # atmospheric furnace outlet, deg C
+DESALTER_PRE_T = 160.0                # crude temperature before the wash-water mixer (desalter runs ~138 C after mixing), deg C
+FH_OUT_T = 252.0                      # FH-100 outlet = pre-fractionator feed, deg C
+
+
+def load_network():
+    path = os.path.join(HERE, "hx_network.json")
+    return json.load(open(path)) if os.path.exists(path) else None
+
+
+def uses(h):
+    net = load_network()
+    return bool(net) and any(r["h"] == h for r in net["exchangers"])
 
 
 def exchanger(P, tag, hot_in, hot_out, cold_in, cold_out, tc_out_c, dPh_bar, dPc_bar, th_out_c=None):
@@ -33,83 +52,56 @@ def exchanger(P, tag, hot_in, hot_out, cold_in, cold_out, tc_out_c, dPh_bar, dPc
 
 
 def integrate(P, S, U, E):
-    net = json.load(open(os.path.join(HERE, "hx_network.json")))
-    hot = json.load(open(os.path.join(HERE, "hot_streams_baseline.json")))
+    net = load_network()
+    hot = json.load(open(os.path.join(HERE, "hot_streams.json")))
+    ex_list = sorted(net["exchangers"], key=lambda r: r["n"])
+    used = {r["h"] for r in ex_list}
     cur = {}                                  # current hot-stream object per hot id
-    for h, key in HOT_KEY.items():
-        d = hot[key]
-        cur[h] = P.stream("HOT %s (draw copy)" % HOT_NAME[h], d["T_C"], d["P_bar"], d["kg_h"], d["w"])
+    for h, d in hot.items():
+        if h in ("PFO", "NO") and h not in used:
+            continue
+        if d["pa"] and h not in used:
+            continue
+        cur[h] = P.stream("HOT %s (draw copy)" % HOT_NAME[h], d["T_in"], d["P"], d["kg_h"], d["w"])
         S["HOT copy " + h] = cur[h]
-        U["RC-" + h] = recycle(P, P.objs[key], cur[h], "RC %s draw" % HOT_NAME[h])    # tower draw -> exchanger hot side
-    # vacuum residue is a liquid at the draw: pump it up before any exchange
-    vr_p = P.stream("VR Pumped")
-    U["P-VR"], E["W-P-VR"] = pump(P, "P-VR Vacuum Residue Pump", cur["V"], vr_p, 12.0)
-    cur["V"] = vr_p
-    # cold-side trains: (inlet stream, outlet stream) per train
+        if not d["pa"]:       # real product / overhead streams are linked to the tower draw; pumparounds are closed loops
+            U["RC-" + h] = recycle(P, P.objs[TOWER_STREAM[h]], cur[h], "RC %s draw" % HOT_NAME[h])
     cold_in = {"C1": S["Crude Oil P"], "C2": S["Desalted Crude"], "C3": S["Stabilised Crude P"]}
-    cold_end = {"C1": "Crude Oil Pre (HX)", "C2": "Crude Oil H1 (HX)", "C3": "Stabilised Crude H1 (HX)"}
-    order = sorted(net, key=lambda r: (r["c"] != "C1", r["n"]))   # keep crude flow order within a train
-    trains = {"C1": [], "C2": [], "C3": []}
-    for r in net:
-        trains[r["c"]].append(r)
-    # hot-stream sequencing requires the high-temperature use first: C3, then C2, then C1 (as numbered in the design)
-    hx_obj = {}
-    inter = []                                # (copy stream, upstream hot outlet) pairs updated between passes
-    prev_out = {}
-    for r in sorted(net, key=lambda r: r["n"]):
+    hx_obj, inter, prev_out, nuse = {}, [], {}, {}
+    last_c2 = max(r["n"] for r in ex_list if r["c"] == "C2")
+    for r in ex_list:
         h, c, n = r["h"], r["c"], r["n"]
-        dPh = 0.0 if (h in ("L", "HV") and c in ("C2", "C3")) else 0.2
-        hot_out = P.stream("HX%d %s out" % (n, HOT_NAME[h]))
-        cold_out = P.stream("HX%d %s out" % (n, c + " crude"))
+        dPh = 0.7 if hot[h]["pa"] else 0.5
+        hot_out = S["Atm OVHD HX"] if h == "NO" else P.stream("HX%d %s out" % (n, HOT_NAME[h]))
+        cold_out = S["Crude Oil H1"] if (c == "C2" and n == last_c2) else P.stream("HX%d %s out" % (n, c + " crude"))   # FH-100 is the final C2 heater
         if h in prev_out:
-            # a later use of an already-used hot stream sits in a different train: tear it with a feed copy
-            d = hot[HOT_KEY[h]]
-            p_copy = 0.08 if (h == "HV" and c == "C1") else (12.0 if h == "V" else (5.0 if h == "HV" else d["P_bar"] - 0.2))
-            cp = P.stream("HX%d %s in (tear copy)" % (n, HOT_NAME[h]), r["th_in"], p_copy, d["kg_h"], d["w"])
+            # a later use of an already-used hot stream: tear it with a feed copy updated between passes
+            d = hot[h]
+            nuse[h] = nuse.get(h, 0) + 1
+            cp = P.stream("HX%d %s in (tear copy)" % (n, HOT_NAME[h]), r["Th_in"], max(d["P"] - 0.5 * nuse[h], 0.3), d["kg_h"], d["w"])
             inter.append((cp, prev_out[h]))
             U["RCT%d" % n] = recycle(P, prev_out[h], cp, "RC HX%d %s tear" % (n, HOT_NAME[h]))
             cur[h] = cp
-        if h == "HV" and c == "C1":
-            hp = P.stream("HVGO Pumped")
-            U["P-HVGO"], E["W-P-HVGO"] = pump(P, "P-HVGO HVGO Pump", cur["HV"], hp, 5.0)
-            cur["HV"] = hp
-        hx = exchanger(P, "H%d %s / %s" % (n, HOT_NAME[h], {"C1": "crude", "C2": "desalted crude", "C3": "stab. crude"}[c]),
-                       cur[h], hot_out, cold_in[c], cold_out, r["tc_out"], dPh, 0.5)
+        # hot-side outlet temperature is the design variable (duty = hot-stream enthalpy change); cold outlet is calculated, so the
+        # solver never has to satisfy an infeasible cold-side target when upstream temperatures move slightly
+        hx = exchanger(P, "H%d %s / %s" % (n, HOT_NAME[h], CROSS[c]), cur[h], hot_out, cold_in[c], cold_out, None, dPh, 0.5,
+                       th_out_c=r["Th_out"])
         U["HX%d" % n] = hx
         hx_obj[n] = hx
         prev_out[h] = hot_out
         cur[h] = hot_out
-        cold_in[c] = cold_out    # trim heaters on each cold train and hand-offs to the existing flowsheet streams
-    # light-end heat recovery: debutaniser-2 naphtha bottoms, then pre-fractionator overhead vapour, heat the pre-desalter crude
-    ex = json.load(open(os.path.join(HERE, "hot_streams_extra.json")))
-    for n, key, hin_tag, hot_out, th_out, dPh in ((12, "Naphtha 2", "Naphtha 2 HX in", None, 145.0, 0.2),
-                                                  (13, "PF Overhead", "PF Overhead HX in", S["PF Overhead HX"], 150.0, 0.2)):
-        d = ex[key]
-        hot_in = P.stream(hin_tag, d["T_C"], d["P_bar"], d["kg_h"], d["w"])
-        if hot_out is None:
-            hot_out = P.stream("Naphtha 2 HX")
-            S["Naphtha 2 HX"] = hot_out
-            S["Naphtha 2 HX in"] = hot_in
-        else:
-            U["RC-PFO"] = recycle(P, S["PF Overhead"], hot_in, "RC PF Overhead")
-        cold_out = P.stream("HX%d C1 crude out" % n)
-        nm = "H%d %s / crude" % (n, key)
-        hx = exchanger(P, nm, hot_in, hot_out, cold_in["C1"], cold_out, None, dPh, 0.3, th_out_c=th_out)
-        U["HX%d" % n] = hx
-        hx_obj[n] = hx
-        cold_in["C1"] = cold_out
-    U["E-100"], E["E0"] = heater(P, "E-100 Preheat Trim", cold_in["C1"], S["Crude Oil Pre"], T=145.0, dP=0.5)
-    U["H101"], E["E1"] = heater(P, "H101 Trim Heater", cold_in["C2"], S["Crude Oil H1"], T=250.0, dP=0.5)
-    U["E-102"], E["E10"] = heater(P, "E-102 Atm Furnace Trim", cold_in["C3"], S["Stabilised Crude H1"], T=355.0, dP=4.0)
-    # LVGO also needs a pump out of vacuum before its trim cooler
-    lp = P.stream("LVGO Pumped")
-    U["P-LVGO"], E["W-P-LVGO"] = pump(P, "P-LVGO LVGO Pump", cur["L"], lp, 5.0)
-    cur["L"] = lp
-    # product trim coolers (same names/product streams as the utility-cooled case)
-    spec = {"K": ("Kerosene Cooler", "Ck", "Ek"), "D": ("Diesel Cooler", "Cd", "Ed"), "A": ("AGO Cooler", "Ca", "Ea"),
-            "L": ("LVGO Cooler", "C-LVGO", "E-LVGO"), "HV": ("HVGO Cooler", "C-HVGO", "E-HVGO"), "V": ("VR Cooler", "C-VR", "E-VR")}
-    for h, (tag, uk, ek) in spec.items():
-        U[uk], E[ek] = heater(P, tag, cur[h], S[HOT_NAME[h]], T=PRODUCT_T[h], dP=0.2, cooler=True)
+        cold_in[c] = cold_out
+    # trim heaters on each cold train and hand-offs to the existing flowsheet streams
+    U["E-100"], E["E0"] = heater(P, "E-100 Preheat Trim", cold_in["C1"], S["Crude Oil Pre"], T=DESALTER_PRE_T, dP=0.5)
+    U["E-102"], E["E10"] = heater(P, "E-102 Atm Furnace Trim", cold_in["C3"], S["Stabilised Crude H1"], T=ATM_COIL_T, dP=4.0)
+    # product trim coolers (same names / product streams as the utility-cooled case)
+    for h, p in PRODUCT.items():
+        tag, uk, ek = COOLER_TAG[h]
+        if h not in cur:                       # product not exchanged: still needs its own copy for the rundown cooler
+            d = hot[h]
+            cur[h] = P.stream("HOT %s (draw copy)" % HOT_NAME[h], d["T_in"], d["P"], d["kg_h"], d["w"])
+            U["RC-" + h] = recycle(P, P.objs[TOWER_STREAM[h]], cur[h], "RC %s draw" % HOT_NAME[h])
+        U[uk], E[ek] = heater(P, tag, cur[h], S[p], T=PRODUCT_T[h], dP=0.2, cooler=True)
     return hx_obj, inter
 
 
@@ -123,6 +115,5 @@ def update_tears(inter):
             worst = max(worst, abs(t_new - t_old))
             cp.Phases[0].Properties.temperature = t_new
     return worst
-
 
 

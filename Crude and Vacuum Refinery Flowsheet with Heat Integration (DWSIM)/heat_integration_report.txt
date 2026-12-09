@@ -1,0 +1,27 @@
+HEAT-RECOVERY NETWORK - values read back from the solved DWSIM model (Crude_Vacuum_Refinery_HeatIntegrated.dwxmz)
+Design basis: minimum approach 15 K, sequential exchanger-level design on three cold trains (C1 pre-desalter, C2 desalted, C3 stabilised crude)
+
+No   Service (hot -> cold)              Train   Q DWSIM  Q design    Th in   Th out    Tc in   Tc out    MITA  Area m2
+H1   HVGO / stab. crude                 C3         4769      4768    345.0    265.1    250.1    261.2    15.0      662
+H2   Vacuum Residue / stab. crude       C3        14646     14644    375.0    276.2    261.2    294.5    15.0     2782
+H3   Kerosene / desalted crude          C2         4495      4494    215.0    151.8    136.8    148.5    15.0      451
+H4   PA-1 kerosene / desalted crude     C2        11472     11467    215.0    163.5    148.5    177.5    15.0     1482
+H5   HVGO / desalted crude              C2         3954      3954    265.1    192.5    177.5    187.2    15.0      575
+H6   Vacuum Residue / desalted crude    C2         9909      9907    276.2    202.1    187.1    210.6    15.0     2144
+H7   Diesel / desalted crude            C2         3667      3666    285.0    225.8    210.8    218.8    15.0      431
+H8   LVGO / desalted crude              C2         2813      2812    285.0    236.0    221.0    224.9    15.0      388
+H9   PA-2 diesel / desalted crude       C2         4908      4907    285.0    240.8    225.8    235.4    15.0      581
+H10  PA-4 LVGO / desalted crude         C2         3777      3774    285.0    251.8    236.8    243.2    15.0      514
+H11  Atm overhead / crude               C1         8650      8650    118.0     55.0     40.0     66.6    15.0      773
+H12  Kerosene / crude                   C1         4469      4467    151.8     81.5     66.5     79.7    15.0      426
+H13  PA-1 kerosene / crude              C1         5953      5948    163.5    135.0     79.7     96.8    55.3      310
+H14  HVGO / crude                       C1         3090      3089    192.5    130.0     96.7    105.5    33.3      307
+H15  Diesel / crude                     C1         5830      5829    225.8    120.3    105.3    121.4    15.0      502
+H16  LVGO / crude                       C1         5188      5187    236.0    136.3    121.3    135.3    15.0      512
+H17  PA-2 diesel / crude                C1         4800      4797    240.8    195.0    135.1    147.8    59.9      214
+H18  PA-4 LVGO / crude                  C1         4851      4848    251.8    207.0    147.6    160.2    59.4      226
+
+Total recovered 107240 kW in 18 exchangers, 13281 m2 (U per service incl. fouling, F = 0.9, LMTD from the design temperatures)
+Smallest approach temperature in the DWSIM solution: 15.0 K
+
+TRIM HEATERS (kW): E-100 Preheat Trim 83, FH-100 5479, E-102 Atm Furnace Trim 39265
