@@ -1,4 +1,4 @@
-"""Designed PFD layout: every unit operation has a hand-set grid position; streams are drawn between their units.
+﻿"""Designed PFD layout: every unit operation has a hand-set grid position; streams are drawn between their units.
 
 Main process line (row 0, left to right): crude -> preheat train -> desalter -> hot preheat -> fired heater -> pre-fractionator
 -> atmospheric furnace train -> atmospheric unit -> vacuum furnace -> vacuum unit -> sulphur recovery.
@@ -121,11 +121,11 @@ def apply_pfd(P):
     # units without a hand position (new exchangers, pumparound coolers, extra Claus stages ...): chain them off the placed
     # unit that feeds them (or that they feed), on the first free spot, repeating until nothing more can be placed
     def unit_free(x, y):
-        return all(abs(cx - x) >= 100 or abs(cy - y) >= 56 for cx, cy in centre.values())
+        return all(abs(cx - x) >= 150 or abs(cy - y) >= 80 for cx, cy in centre.values())
 
     def spot(px_, py_, sgn):
-        for dy in (0, 70, -70, 140, -140, 210, -210, 280, -280, 350, -350, 420, -420):
-            for dx in (110, 220, 330):
+        for dy in (0, 95, -95, 190, -190, 285, -285, 380, -380, 475, -475, 570, -570):
+            for dx in (165, 250, 360):
                 if unit_free(px_ + sgn * dx, py_ + dy):
                     return px_ + sgn * dx, py_ + dy
         return None
@@ -221,5 +221,6 @@ def apply_pfd(P):
         g.X = int(cx - g.Width / 2)
         g.Y = int(cy - g.Height / 2)
     return by, centre
+
 
 

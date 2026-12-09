@@ -1,11 +1,11 @@
-# Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)
+﻿# Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)
 
 A DWSIM 10 model of a 100 kbpd crude unit with vacuum distillation, a gas plant, sweetening, sulphur recovery and a crude preheat heat-exchanger network.
 
 ## Files
 - `Crude_Vacuum_Refinery_HeatIntegrated.dwxmz`: the main model, with the heat-recovery network. Solved results are stored in the file.
 - `Crude_Vacuum_Refinery.dwxmz`: the same process heated entirely by utilities, used as the baseline for the exchanger design.
-- `Flowsheet.pdf`, `Flowsheet.svg`: print of the flowsheet.
+- `Flowsheet.pdf`: the whole flowsheet on one vector page, drawn with DWSIM's own unit icons. Zoom in to read it.
 - `heat_integration_report.txt`: exchanger table read back from the solved model.
 - `build_scripts/`: Python scripts that build and solve the model through DWSIM's automation interface.
 
@@ -58,3 +58,5 @@ $env:HEAT_INTEGRATION = "1"; .\.venv\Scripts\python.exe build_scripts\build_refi
 - Amine and caustic circuits are simplified component splits.
 - DWSIM cannot order a flowsheet this large, so some streams are tied back with Recycle blocks. Re-run the build after changing
   upstream conditions.
+
+
