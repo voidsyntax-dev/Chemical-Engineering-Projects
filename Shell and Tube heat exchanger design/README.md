@@ -89,7 +89,7 @@ The input is a JSON file. See [`sample_input.json`](sample_input.json) for the f
 - The hot duty (`m·cp·ΔT`), the cold duty and `target_duty_w` must agree within 2 %, or the input is rejected.
 - `hot_stream_side` (`"shell"` or `"tube"`) says which side the hot stream is on.
 - Unknown fields are treated as errors.
-- `max_shells_in_series` and `max_shells_in_parallel` (optional, default `1`, up to `12`) let Design mode split the duty between identical shells when one is not enough. It picks the fewest shells that work. Pressure-drop limits apply to the whole path, so series shells share them. The detailed results then describe one shell, with totals shown separately.
+- `max_shells_in_series` and `max_shells_in_parallel` (optional, default `1`, up to `12`) let the design search split the duty between identical shells when one is not enough. It picks the fewest shells that work. Pressure-drop limits apply to the whole path, so series shells share them. The detailed results then describe one shell, with totals shown separately.
 - `transitional_h_margin` (optional, default `0.2`) is the fraction taken off tube-side h when the tube flow is transitional (Re 2,300–10,000). Set it to `0` to turn it off.
 - Tube roughness is optional. Pick a preset with `"tube_roughness_preset"`, or give your own value in metres with `"tube_roughness_m"` (not both). The web page has the same choice in a drop-down.
 
@@ -110,10 +110,23 @@ python -m she.webapp --open          # optional: --port 8000
 This starts a server on `http://127.0.0.1:8000/`, reachable only from your machine. The page offers:
 
 - a form editor and a raw JSON editor
-- **Design** mode, where the solver chooses tubes, passes, shell and baffles
-- **Rate** mode, which evaluates exactly the geometry you enter
+- one **Run** button that always finds the best design (tubes, passes, shell and baffles)
+- a side-by-side check of your own exchanger, if you also fill in its shell ID, tube count and baffle spacing (otherwise leave them blank)
 - pass/fail checks, warnings and a live energy-balance indicator
 - Excel report download
+
+### Online version (GitHub Pages)
+
+The same page can run with no server: `web/build.py` packages it with [Pyodide](https://pyodide.org), so the Python code runs inside the visitor's browser and inputs never leave their computer. The first visit downloads Python, NumPy and SciPy, which takes a few seconds.
+
+To publish it, set **Settings → Pages → Source** to **GitHub Actions** in the repository, then push. The workflow in `.github/workflows/pages.yml` builds and deploys it to <https://voidsyntax-dev.github.io/Chemical-Engineering-Projects/>.
+
+To try the build locally:
+
+```bash
+python web/build.py                       # writes _site/
+python -m http.server 8000 --directory _site
+```
 
 ### Examples
 
@@ -191,7 +204,7 @@ Reproduce the comparison with `python examples/validation_published.py`. The tes
 
 ## Limitations
 
-- One shell pass per shell (shells can be combined in series and parallel in Design mode; Rate mode rates a single shell). A single tube pass is treated as counter-current; otherwise the number of tube passes must be even.
+- One shell pass per shell (the design search can combine shells in series and parallel; checking your own geometry covers a single shell). A single tube pass is treated as counter-current; otherwise the number of tube passes must be even.
 - No phase change (no condensation or boiling).
 - Bell–Delaware covers 30° and 90° tube layouts only.
 - Tube-sheet thickness, vibration (vortex shedding only) and return/nozzle losses are rough screens.

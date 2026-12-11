@@ -37,7 +37,6 @@ label{display:block;font-size:12px;color:var(--muted)}
 label span{display:block;margin-bottom:2px}
 input,select,textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
-.dim{opacity:.5}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .balance{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;padding:8px 10px;border-radius:7px;margin-top:10px}
 .balance.ok{background:var(--ok-bg);color:var(--ok)}.balance.bad{background:var(--bad-bg);color:var(--bad)}
@@ -70,7 +69,6 @@ textarea{font:12px/1.4 ui-monospace,Consolas,monospace;min-height:380px}
 <header>
   <h1>Shell-and-Tube Designer<small>preliminary screening only</small></h1>
   <div class="bar">
-    <div class="seg" id="mode"><button data-m="design" class="on" title="Search tube count, passes and baffle spacing">Design</button><button data-m="rate" title="Rate the exact geometry you enter">Rate</button></div>
     <button id="sample">Load sample</button>
     <button id="run" class="primary">Run (Ctrl+Enter)</button>
   </div>
@@ -97,7 +95,7 @@ const F = {
     ["tube_passes","Tube passes","-"],["wall_conductivity_w_m_k","Wall conductivity","W/m/K"],
     ["fouling_inner_m2_k_w","Fouling, tube side","m²K/W"],["fouling_outer_m2_k_w","Fouling, shell side","m²K/W"],
     ["transitional_h_margin","Transitional-flow margin on tube h (0 = off)","fraction"],
-    ["max_shells_in_series","Max shells in series (Design)","-"],["max_shells_in_parallel","Max shells in parallel (Design)","-"],
+    ["max_shells_in_series","Max shells in series","-"],["max_shells_in_parallel","Max shells in parallel","-"],
   ],
   stream: [
     ["mass_flow_kg_s","Mass flow","kg/s"],["inlet_temperature_k","Inlet T","K"],["outlet_temperature_k","Outlet T","K"],
@@ -105,8 +103,8 @@ const F = {
     ["conductivity_w_m_k","Conductivity","W/m/K"],["wall_viscosity_pa_s","Viscosity at wall (optional)","Pa·s",true],
   ],
   geometry: [
-    ["shell_inner_diameter_m","Shell ID","m","seed"],["tube_outer_diameter_m","Tube OD","m"],["tube_pitch_m","Tube pitch","m"],
-    ["tube_count","Tube count","-","seed"],["baffle_cut_fraction","Baffle cut (fraction of ID)","-"],["baffle_spacing_m","Baffle spacing","m","seed"],
+    ["shell_inner_diameter_m","Shell ID (optional)","m",true],["tube_outer_diameter_m","Tube OD","m"],["tube_pitch_m","Tube pitch","m"],
+    ["tube_count","Tube count (optional)","-",true],["baffle_cut_fraction","Baffle cut (fraction of ID)","-"],["baffle_spacing_m","Baffle spacing (optional)","m",true],
     ["tube_to_baffle_clearance_m","Tube–baffle clearance (diametral)","m"],["shell_to_baffle_clearance_m","Shell–baffle clearance (diametral)","m"],
     ["seal_strips","Seal strip pairs","-"],
   ],
@@ -124,12 +122,11 @@ const SELECTS = {hot_stream_side:["shell","tube"], tube_layout:["triangular","sq
   tube_roughness_preset:[["carbon_steel","Carbon / commercial steel (0.045 mm)"],["stainless_steel","Stainless steel (0.015 mm)"],
     ["drawn_tubing","Drawn copper or brass (0.0015 mm)"],["galvanized_steel","Galvanized steel (0.15 mm)"],["cast_iron","Cast iron (0.26 mm)"],
     ["custom","Custom value…"]]};
-let mode = "design";
 const $ = s => document.querySelector(s);
 
-function field(path, label, unit, optional, seed) {
+function field(path, label, unit, optional) {
   const id = "f_" + path.replace(/\./g, "__");
-  return `<label data-seed="${seed ? 1 : 0}"><span>${label} <small>${unit}</small></span><input id="${id}" data-path="${path}" type="number" step="any" ${optional ? 'data-optional="1"' : ""}></label>`;
+  return `<label><span>${label} <small>${unit}</small></span><input id="${id}" data-path="${path}" type="number" step="any" ${optional ? 'data-optional="1"' : ""}></label>`;
 }
 function select(path, label) {
   const id = "f_" + path.replace(/\./g, "__");
@@ -142,8 +139,8 @@ function build() {
     `<section class="card"><h2>Duty &amp; tubes</h2><div class="grid">${F.top.map(([k,l,u]) => field(k,l,u)).join("")}${select("hot_stream_side","Hot stream on")}${select("tube_roughness_preset","Tube material (roughness)")}${field("tube_roughness_m","Custom roughness","m")}</div>
       <div id="balance" class="balance"></div></section>` +
     stream("hot_stream","Hot stream") + stream("cold_stream","Cold stream") +
-    `<section class="card"><h2>Bundle &amp; baffles</h2><div class="grid">${F.geometry.map(([k,l,u,s]) => field("geometry." + k,l,u,false,s)).join("")}${select("geometry.tube_layout","Layout")}</div>
-      <p class="hint" id="seedHint">In Design mode the shell ID, tube count and baffle spacing are only a starting point; the solver chooses them.</p></section>` +
+    `<section class="card"><h2>Bundle &amp; baffles</h2><div class="grid">${F.geometry.map(([k,l,u,o]) => field("geometry." + k,l,u,o)).join("")}${select("geometry.tube_layout","Layout")}</div>
+      <p class="hint">Run always finds the best design. To also check an exchanger of your own, fill in shell ID, tube count and baffle spacing; otherwise leave them blank.</p></section>` +
     `<section class="card"><h2>Constraints</h2><div class="grid">${F.constraints.map(([k,l,u]) => field("constraints." + k,l,u)).join("")}${select("constraints.objective","Objective")}</div></section>` +
     `<section class="card"><h2>Tube-sheet screen</h2><div class="grid">${F.mechanical.map(([k,l,u]) => field("mechanical." + k,l,u)).join("")}</div></section>`;
   document.querySelectorAll("[data-path]").forEach(el => el.addEventListener("input", () => { showRoughness(); balance(); save(); syncJson(); }));
@@ -190,14 +187,6 @@ function balance() {
   el.className = "balance " + (ok ? "ok" : "bad");
   el.innerHTML = `<span>Hot m·cp·ΔT: <b>${(hot/1e3).toFixed(1)} kW</b></span><span>Cold: <b>${(cold/1e3).toFixed(1)} kW</b></span><span>Target: <b>${(t/1e3).toFixed(1)} kW</b></span><span>${ok ? "balanced (±2 %)" : "NOT balanced: the run will be rejected"}</span>`;
 }
-function setMode(m) {
-  mode = m;
-  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
-  document.querySelectorAll("label[data-seed='1']").forEach(l => l.classList.toggle("dim", m === "design"));
-  $("#seedHint").textContent = m === "design"
-    ? "In Design mode the shell ID, tube count and baffle spacing are only a starting point; the solver chooses them."
-    : "Rate mode evaluates exactly this geometry (tube count must divide evenly by the passes).";
-}
 function save() { try { localStorage.setItem("she_input", JSON.stringify(collect())); } catch (e) {} }
 function syncJson() { $("#jsonText").value = JSON.stringify(collect(), null, 2); }
 
@@ -214,12 +203,42 @@ function arrangementCard(a) {
     ${row("Total tube-side ΔP", f(a.total_tube_dp_pa / 1e3), "kPa")}${row("Total shell-side ΔP", f(a.total_shell_dp_pa / 1e3), "kPa")}</table>
     <p class="hint">Everything below is for one shell (the one at the hot end). The shells are identical.</p></section>`;
 }
-function render(r) {
+function comparison(d, y) {
+  const a = d.arrangement, many = a && a.shells > 1;
+  const pill = ok => `<span class="pill ${ok ? "ok" : "bad"}">${ok ? "PASS" : "FAIL"}</span>`;
+  const line = (name, best, yours) => `<tr><td>${name}</td><td>${best}</td><td>${yours}</td></tr>`;
+  return `<section class="card"><h2>Best design vs your geometry</h2><table>
+    <tr><th></th><th>Best design</th><th>Your geometry</th></tr>
+    ${line("All checks", pill(d.feasible), pill(y.feasible))}
+    ${line("Shells", many ? a.shells + " (" + a.series + " series × " + a.parallel + " parallel)" : "1", "1")}
+    ${line("Tubes per shell · passes", d.geometry.tube_count + " · " + d.geometry.tube_passes, y.geometry.tube_count + " · " + y.geometry.tube_passes)}
+    ${line("Shell ID", mm(d.geometry.shell_inner_diameter_m) + " mm", mm(y.geometry.shell_inner_diameter_m) + " mm")}
+    ${line("Baffle spacing", mm(d.geometry.baffle_spacing_m) + " mm", mm(y.geometry.baffle_spacing_m) + " mm")}
+    ${line("Total area", f(many ? a.total_area_m2 : d.geometry.area_m2) + " m²", f(y.geometry.area_m2) + " m²")}
+    ${line("Duty", kw(many ? a.total_duty_w : d.thermal.duty_w) + " kW", kw(y.thermal.duty_w) + " kW")}
+    ${line("ΔP tube / shell, kPa", f((many ? a.total_tube_dp_pa : d.hydraulic.tube_dp_pa) / 1e3) + " / " + f((many ? a.total_shell_dp_pa : d.hydraulic.shell_dp_pa) / 1e3), f(y.hydraulic.tube_dp_pa / 1e3) + " / " + f(y.hydraulic.shell_dp_pa / 1e3))}
+    </table></section>`;
+}
+function renderRun(out) {
+  const d = out.design, y = out.rating;
+  const failure = (title, msg) => msg ? `<div class="banner bad">${title}<small>${esc(msg)}</small></div>` : "";
+  $("#results").innerHTML =
+    failure("No design found", out.design_error) + failure("Could not check your geometry", out.rating_error) +
+    (out.note ? `<div class="warnbox" style="margin:0 0 14px">${esc(out.note)}</div>` : "") +
+    (d && y ? comparison(d, y) + `<div class="seg tabs" id="which"><button data-w="design" class="on">Best design details</button><button data-w="rating">Your geometry details</button></div>` : "") +
+    `<div id="detail"></div>`;
+  if (d || y) render(d || y, $("#detail"));
+  document.querySelectorAll("#which button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#which button").forEach(x => x.classList.toggle("on", x === b));
+    render(out[b.dataset.w], $("#detail"));
+  });
+}
+function render(r, target) {
   const g = r.geometry, t = r.thermal, h = r.hydraulic, bd = r.bell_delaware;
   const failed = r.checks.filter(c => !c.pass);
   const bars = Object.entries(bd.factors).map(([k, v]) => `<div><b>${k}</b><em><i style="width:${Math.min(100, v / 1.3 * 100)}%"></i></em><span>${v.toFixed(3)}</span></div>`).join("");
   const parts = o => Object.entries(o).map(([k, v]) => `${k} ${(v / 1e3).toFixed(2)} kPa`).join(", ");
-  $("#results").innerHTML = `
+  target.innerHTML = `
     <div class="banner ${r.feasible ? "ok" : "bad"}">${r.feasible ? "All thermal, hydraulic and geometry checks pass" : "Constraint violation: " + failed.map(c => c.name).join(", ")}
       <small>${r.iterations ? r.iterations + " rating evaluations in the search" : "Rated the geometry as entered"}</small></div>
     ${arrangementCard(r.arrangement)}
@@ -258,8 +277,8 @@ function render(r) {
         <p class="hint">Ideal h ${f(bd.ideal_h_w_m2_k)} W/m²K · Rl ${bd.pressure_factors.Rl.toFixed(3)} · Rb ${bd.pressure_factors.Rb.toFixed(3)} · Rs ${bd.pressure_factors.Rs.toFixed(3)}</p></section>
     </div>
     <div class="warnbox"><ul class="warn">${r.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
-    <div class="bar" style="margin-top:14px"><button id="dlXlsx">Download Excel report</button></div>`;
-  $("#dlXlsx").onclick = downloadXlsx;
+    ${r.iterations ? `<div class="bar" style="margin-top:14px"><button id="dlXlsx">Download Excel report</button></div>` : ""}`;
+  if (r.iterations) $("#dlXlsx").onclick = downloadXlsx;
 }
 function showError(msg) { $("#results").innerHTML = `<div class="banner bad">Could not run<small>${esc(msg)}</small></div>`; }
 
@@ -270,9 +289,9 @@ async function post(url) {
 async function run() {
   const btn = $("#run"); btn.disabled = true; btn.textContent = "Running…";
   try {
-    const res = await post(mode === "design" ? "/api/design" : "/api/rate");
+    const res = await post("/api/run");
     const body = await res.json();
-    res.ok ? render(body) : showError(body.error);
+    res.ok ? renderRun(body) : showError(body.error);
   } catch (e) { showError("Cannot reach the local server: " + e.message); }
   btn.disabled = false; btn.textContent = "Run (Ctrl+Enter)";
 }
@@ -284,9 +303,8 @@ async function downloadXlsx() {
 }
 async function loadSample() { fill(await (await fetch("/api/sample")).json()); save(); }
 
-document.querySelectorAll("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.m));
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+document.querySelectorAll("#inputs .tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#inputs .tabs button").forEach(x => x.classList.toggle("on", x === b));
   $("#formView").hidden = b.dataset.t !== "form"; $("#jsonView").hidden = b.dataset.t !== "json";
 });
 $("#sample").onclick = loadSample;
@@ -299,7 +317,6 @@ build();
 let stored = null;
 try { stored = JSON.parse(localStorage.getItem("she_input")); } catch (e) {}
 stored && Object.keys(stored).length > 3 ? fill(stored) : loadSample();
-setMode("design");
 </script>
 </body>
 </html>

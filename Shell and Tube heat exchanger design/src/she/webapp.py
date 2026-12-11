@@ -161,8 +161,45 @@ def run_rating(data: Any) -> dict[str, Any]:
     return _payload(case, geometry, passes, rating, pressure, stress, constraints, None)
 
 
+# Geometry the user may leave blank; the design search chooses these itself, so any starting value works.
+_OPTIONAL_GEOMETRY = {"shell_inner_diameter_m": 0.5, "tube_count": 100, "baffle_spacing_m": 0.2}
+
+
+def _fill_blank_geometry(data: Any) -> tuple[Any, int]:
+    """Return the document with blank geometry filled in, and how many of the three the user gave."""
+    if not isinstance(data, dict) or not isinstance(data.get("geometry"), dict):
+        return data, 0
+    given = {k: v for k, v in data["geometry"].items() if v is not None}
+    entered = sum(key in given for key in _OPTIONAL_GEOMETRY)
+    return {**data, "geometry": {**_OPTIONAL_GEOMETRY, **given}}, entered
+
+
+def run_combined(data: Any) -> dict[str, Any]:
+    """Always search for the best design; also rate the user's geometry if all of it was entered.
+
+    Bad input raises.  A failed design search or an impossible geometry is
+    reported in the result, so that one does not hide the other.
+    """
+    filled, entered = _fill_blank_geometry(data)
+    document = _split_mechanical(filled)[0]
+    parse_input(document)  # reject bad input before running anything
+    shell_maxima(document)
+    result: dict[str, Any] = {"design": None, "design_error": None, "rating": None, "rating_error": None, "note": None}
+    jobs = [("design", run_design)]
+    if entered == len(_OPTIONAL_GEOMETRY):
+        jobs.append(("rating", run_rating))
+    elif entered:
+        result["note"] = "To check your own geometry too, enter all three: shell ID, tube count and baffle spacing."
+    for name, job in jobs:
+        try:
+            result[name] = job(filled)
+        except (ValueError, RuntimeError, ArithmeticError) as exc:
+            result[f"{name}_error"] = str(exc)
+    return result
+
+
 def build_report(data: Any) -> bytes:
-    data, pressure, stress = _split_mechanical(data)
+    data, pressure, stress = _split_mechanical(_fill_blank_geometry(data)[0])
     case, geometry, passes, constraints = parse_input(data)
     found = solve_arrangement(case, geometry, passes, constraints, *shell_maxima(data))
     with tempfile.TemporaryDirectory() as tmp:
@@ -211,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._same_origin():
             self._json(403, {"error": "cross-origin request refused"})
             return
-        routes = {"/api/design": run_design, "/api/rate": run_rating}
+        routes = {"/api/run": run_combined, "/api/design": run_design, "/api/rate": run_rating}
         if path not in routes and path != "/api/report":
             self._json(404, {"error": "not found"})
             return

@@ -79,7 +79,7 @@ The workflow runs in stages:
 | Shell ΔP (limit 100 kPa) | 18.9 kPa |
 | Bell–Delaware factors Jc, Jl, Jb | 1.06, 0.71, 0.72 |
 
-The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 199 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules, and a comparison with published worked examples from Sinnott and Kern.
+The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 205 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules, and a comparison with published worked examples from Sinnott and Kern.
 
 ---
 

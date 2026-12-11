@@ -1,2 +1,5 @@
 # Published crude assays: download from the publishers, do not redistribute
 crude-assays/
+
+# Built static site (GitHub Actions builds it on push)
+_site/
