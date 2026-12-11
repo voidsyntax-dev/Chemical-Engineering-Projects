@@ -4,6 +4,85 @@ A collection of chemical engineering process simulations and data science applic
 
 ## Projects
 
+### Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)
+
+Heating crude oil for distillation is one of a refinery's largest fuel bills. This project models a 100,000 barrel-per-day crude and vacuum unit in DWSIM and designs the heat exchanger network that recovers that heat from the hot products, taking it through to the questions a plant would ask before spending money.
+
+1. **Process model:** Desalting, crude and vacuum distillation, gas plant, sweetening and sulphur recovery, built by Python scripts.
+2. **Heat integration:** Pinch analysis and a network of 18 crude preheat exchangers.
+3. **Exchanger design:** Sizing and pressure-drop checks with the shell-and-tube tool below. The crude had to be split into two parallel paths to stay within pump pressure.
+4. **Economics:** Fuel saved, installed cost, payback and CO₂ avoided.
+5. **Crude flexibility:** How the same exchangers perform on other crudes, including from just four lab tests on a crude never seen before.
+
+#### Results (compared with no heat recovery)
+
+| Item | Value |
+|---|---|
+| Crude heater duty | 150 → 45 MW (70% less) |
+| Net saving | US$17.7 million per year |
+| Installed cost / payback | US$22.4 million / 1.3 years |
+| CO₂ avoided | 200,000 t per year |
+| Heater duty predicted from four lab tests | 0.6 MW median error over 180 assays |
+
+Preheat furnace fuel changes which crude is the better buy in less than 1% of simulated choices (at US$5/GJ), so product yields are what decide the purchase.
+
+Screening-level estimates. Assumptions and limitations are in the [project README](<Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)/README.md>).
+
+---
+
+### Which Crudes Need a Full Assay?
+
+Refiners pick crude cargoes before a full assay is available, and the wrong pick costs money on every barrel. This project estimates a crude's distillation yields and sulphur from four quick lab tests (API gravity, sulphur, viscosity and acid number), then measures the estimate by the purchase decision it leads to.
+
+1. **Data:** 182 published assays of 126 crudes from four companies, put on the same five cuts.
+2. **Prediction:** Machine learning models with calibrated error bars, tested on crudes they never saw.
+3. **Valuation:** A refinery linear program prices each crude.
+4. **Decision:** A buying simulation shows when the uncertainty changes which crude gets bought, and which cargoes are worth a full assay.
+
+#### Results (choosing the best of five unseen crudes, 2025 product prices)
+
+| How each crude is estimated | Picks the best one | Value lost per barrel |
+|---|---|---|
+| API gravity alone | 54% | $0.80 |
+| Four lab tests | 74% | $0.27 |
+| Four tests + simulated distillation (estimated) | 88% | $0.05 |
+
+Dollar values come from a small model refinery, so read them as comparisons between methods. Details are in the [project README](<Crude Assay Predictor/README.md>).
+
+---
+
+### Shell-and-Tube Heat Exchanger Design Tool
+
+This project builds a Python package for the preliminary thermal, hydraulic and mechanical design of shell-and-tube heat exchangers. Given the two process streams, a target duty and pressure-drop limits, it either rates a fixed geometry or searches for the smallest exchanger that meets every constraint. It runs as a library, a JSON command-line tool, or a local web page.
+
+The workflow runs in stages:
+
+1. **Input checks:** Streams, geometry and constraints are read from JSON with strict validation for unknown fields, types and NaN values. The hot duty, cold duty and target duty must agree within 2 %, so an inconsistent energy balance is rejected before any calculation.
+2. **Thermal model:** Heat duty, LMTD with the F-correction for one shell pass and multiple tube passes, and tube-side coefficients that blend continuously through the laminar–turbulent transition, with Sieder–Tate wall correction. Rating uses effectiveness–NTU, so both stream energy balances close.
+3. **Shell side:** Bell–Delaware method following Taborek/Serth, with the five correction factors for baffle cut, leakage, bypass, unequal spacing and laminar flow. Shell pressure drop uses the window, cross-flow and end-zone terms. A Kern estimate is kept for comparison.
+4. **Hydraulics:** Tube-side pressure drop with Colebrook–White friction, plus return losses.
+5. **Design solver:** Searches tube count, tube passes, shell diameter and baffle spacing. The shell diameter is derived from the tube count so the bundle physically fits. A design is accepted only if it meets duty, outlet temperatures, both pressure-drop limits and the TEMA baffle-spacing limits.
+6. **Mechanical screening and reporting:** Tube-sheet thickness, a vortex-shedding vibration screen and a cost proxy. Results go to a text report and an Excel report, and the web interface shows pass/fail checks in Design and Rate modes.
+
+**Objective:** meet the target duty with the least heat-transfer area while staying within the pressure-drop limits.
+
+#### Results (sample case: 4.18 kg/s process stream cooled 150 → 100 °C by 2.0 kg/s water heated 20 → 80 °C)
+
+| Item | Value |
+|---|---|
+| Duty (target 501.6 kW) | 501.6 kW |
+| Selected geometry | 48 tubes (19.05 mm OD, 5 m), 4 tube passes, 0.22 m shell ID |
+| Heat-transfer area | 14.4 m² |
+| LMTD / F-correction | 74.9 K / 0.903 |
+| h tube / h shell / U | 4,072 / 831 / 516 W/(m² K) |
+| Tube ΔP (limit 200 kPa) | 18.2 kPa |
+| Shell ΔP (limit 100 kPa) | 18.9 kPa |
+| Bell–Delaware factors Jc, Jl, Jb | 1.06, 0.71, 0.72 |
+
+The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 188 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules, and a comparison with published worked examples from Sinnott and Kern.
+
+---
+
 ### Reinforcement Learning Control of a Van de Vusse CSTR
 
 This project trains a reinforcement learning (RL) controller for a jacketed CSTR running the Van de Vusse reactions (A → B → C, 2A → D), where B is the desired product. The controller manipulates the feed rate and jacket cooling duty to hold the product concentration at a set-point while keeping the reactor below 130 °C. It is benchmarked against an industrial PI scheme and a nonlinear model predictive controller (MPC).
@@ -143,68 +222,6 @@ Dataset: AI4I 2020 Predictive Maintenance Dataset (UCI Machine Learning Reposito
 
 ---
 
-### Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)
-
-This project builds a steady-state model of a refinery crude and vacuum distillation complex in DWSIM 10. It is based on a HYSYS CDU flowsheet and covers desalting, crude and vacuum distillation, light-ends recovery, sweetening and sulphur recovery. It then adds a heat-recovery network to cut the fired-heater duty. The whole flowsheet is built by Python scripts, so it can be rebuilt and changed without redrawing.
-
-The workflow runs in stages:
-
-1. **Crude basis:** A heavy, sour, salty crude (Arab-Heavy type, 100 kbpd, 27.6 °API, 2.85 wt% sulphur, 11 PTB salt) is defined from a supplied assay. It uses 19 real compounds and 11 pseudo-components with the given MW, Tc, Pc and acentric factor, and the Peng-Robinson property package.
-2. **Flash fix:** DWSIM's default flash returned false all-vapour results above about 250 °C for this crude. Switching to the Nested Loops v2 flash fixed it.
-3. **Hybrid process model:** The desalter, pre-fractionator, atmospheric tower and vacuum tower are chains of cut-point splitters, because rigorous columns would not converge on a wide-boiling feed. The two debutanisers, the deethaniser and the depropaniser are rigorous columns and all converge. The model also has a fired heater with a firebox, amine treating, MEROX and a Claus unit with tail-gas incinerator.
-4. **Heat integration:** Pinch analysis at a minimum approach of 15 K sets a minimum hot utility of about 28 MW. A network of 18 exchangers on three crude preheat trains, with three trim heaters, recovers roughly 90 % of the target.
-5. **Closing the loops:** DWSIM cannot order a flowsheet this large, so some streams are tied back with Recycle blocks.
-6. **Layout and deliverables:** A hand-designed process-flow canvas puts the crude train on a main line, with the light ends above it and the product coolers below. Checks cover mass closure, sulphur balance and solver status. Outputs are the `.dwxmz` model, an exchanger table and a technical report.
-
-**Products:** sweet naphtha, kerosene, diesel, atmospheric gas oil, light and heavy vacuum gas oil, vacuum residue, propane, C4 LPG, fuel gas and liquid sulphur.
-
-#### Results (steady-state solution)
-
-| Item | Utility-heated case | Heat-integrated |
-|---|---|---|
-| Crude-train heater duty | ~150 MW | ~45 MW (about 70 % less) |
-| Vacuum furnace duty | ~15 MW | ~15 MW (unchanged) |
-| Heat recovered | – | ~107 MW (18 exchangers) |
-| Minimum approach | – | 15 K |
-
-The largest remaining heater is the atmospheric furnace at about 39 MW.
-
-Product yields (wt% of crude): naphtha 7.1, kerosene 16.4, diesel 13.2, AGO 4.3, LVGO 12.6, HVGO 12.8, vacuum residue 32.1. The mass balance closes to 100 % and the sulphur balance closes.
-
----
-
-### Shell-and-Tube Heat Exchanger Design Tool
-
-This project builds a Python package for the preliminary thermal, hydraulic and mechanical design of shell-and-tube heat exchangers. Given the two process streams, a target duty and pressure-drop limits, it either rates a fixed geometry or searches for the smallest exchanger that meets every constraint. It runs as a library, a JSON command-line tool, or a local web page.
-
-The workflow runs in stages:
-
-1. **Input checks:** Streams, geometry and constraints are read from JSON with strict validation for unknown fields, types and NaN values. The hot duty, cold duty and target duty must agree within 2 %, so an inconsistent energy balance is rejected before any calculation.
-2. **Thermal model:** Heat duty, LMTD with the F-correction for one shell pass and multiple tube passes, and tube-side coefficients that blend continuously through the laminar–turbulent transition, with Sieder–Tate wall correction. Rating uses effectiveness–NTU, so both stream energy balances close.
-3. **Shell side:** Bell–Delaware method following Taborek/Serth, with the five correction factors for baffle cut, leakage, bypass, unequal spacing and laminar flow. Shell pressure drop uses the window, cross-flow and end-zone terms. A Kern estimate is kept for comparison.
-4. **Hydraulics:** Tube-side pressure drop with Colebrook–White friction, plus return losses.
-5. **Design solver:** Searches tube count, tube passes, shell diameter and baffle spacing. The shell diameter is derived from the tube count so the bundle physically fits. A design is accepted only if it meets duty, outlet temperatures, both pressure-drop limits and the TEMA baffle-spacing limits.
-6. **Mechanical screening and reporting:** Tube-sheet thickness, a vortex-shedding vibration screen and a cost proxy. Results go to a text report and an Excel report, and the web interface shows pass/fail checks in Design and Rate modes.
-
-**Objective:** meet the target duty with the least heat-transfer area while staying within the pressure-drop limits.
-
-#### Results (sample case: 4.18 kg/s process stream cooled 150 → 100 °C by 2.0 kg/s water heated 20 → 80 °C)
-
-| Item | Value |
-|---|---|
-| Duty (target 501.6 kW) | 501.6 kW |
-| Selected geometry | 48 tubes (19.05 mm OD, 5 m), 4 tube passes, 0.22 m shell ID |
-| Heat-transfer area | 14.4 m² |
-| LMTD / F-correction | 74.9 K / 0.903 |
-| h tube / h shell / U | 4,072 / 831 / 516 W/(m² K) |
-| Tube ΔP (limit 200 kPa) | 14.2 kPa |
-| Shell ΔP (limit 100 kPa) | 18.9 kPa |
-| Bell–Delaware factors Jc, Jl, Jb | 1.06, 0.71, 0.72 |
-
-The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 146 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules.
-
----
-
 ### Biodiesel Production Unit
 
 This project models a base-catalyzed biodiesel plant that converts vegetable oil and methanol into fatty acid methyl esters (FAME), the main component of biodiesel, with glycerol as a byproduct.
@@ -233,13 +250,14 @@ The flowsheet gives the final FAME product, glycerol, and aqueous waste streams 
 ## Repository Structure
 ```
 Chemical-Engineering-Projects/
+├── Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)/          # DWSIM model, exchanger design, economics, crude comparison
+├── Crude Assay Predictor/                                                      # Assay prediction from lab tests, refinery LP, buying simulation
+├── Shell and Tube heat exchanger design/                                       # Design package, CLI, web interface, examples, tests
 ├── RL Control Valve/                                                           # Gymnasium env, PI/MPC baselines, PPO training, models
 ├── Soft Sensor for Ethylbenzene Production/                                    # CSTR Simulation, Model files
 ├── Tennessee Eastman fault detection/                                          # Simulator check, PCA/XGBoost/LSTM models, report
 ├── Clean energy prediction/                                                    # Datasets, LightGBM training script, leakage notes
 ├── Predictive Maintenance of Milling Machine/                                  # Dataset, model and report
-├── Crude and Vacuum Refinery Flowsheet with Heat Integration (DWSIM)/          # Crude + Vacuum distillation process model
-├── Shell and Tube heat exchanger design/                                       # Design package, CLI, web interface, examples, tests
 ├── Biodiesel production Unit/                                                  # Biodiesel production process model
 ├── LICENSE
 └── README.md
@@ -247,11 +265,12 @@ Chemical-Engineering-Projects/
 
 ## Requirements
 
+- **Crude and Vacuum Refinery with Heat Integration:** DWSIM 10 for the model. The exchanger design and economics scripts need only the Shell-and-Tube tool's requirements.txt; the crude comparison also needs the Crude Assay Predictor's requirements and data.
+- **Which Crudes Need a Full Assay?:** requirements.txt (pip install -r requirements.txt). The assay spreadsheets are downloaded from the publishers (see its README).
+- **Shell-and-Tube Heat Exchanger Design Tool:** requirements.txt (pip install -r requirements.txt)
 - **Reinforcement Learning Control of a Van de Vusse CSTR:** requirements.txt (pip install -r requirements.txt)
 - **Soft Sensor for Ethylbenzene Production:** requirements.txt (pip install -r requirements.txt)
 - **Fault Detection and Diagnosis for the Tennessee Eastman Process:** requirements.txt (pip install -r requirements.txt)
 - **Day-Ahead Solar and Wind Generation Forecasting for Belgium:** requirements.txt (pip install -r requirements.txt)
 - **Predictive Maintenance of a Milling Machine:** requirements.txt (pip install -r requirements.txt)
-- **Crude + Vacuum Distillation Unit:** DWSIM 10
-- **Shell-and-Tube Heat Exchanger Design Tool:** requirements.txt (pip install -r requirements.txt)
 - **Biodiesel Production Unit:** Aspen Plus V15

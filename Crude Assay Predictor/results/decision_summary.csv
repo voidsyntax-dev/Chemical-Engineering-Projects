@@ -1,0 +1,13 @@
+slate,rule,right_choice_pct,mean_loss_usd_bbl,mean_loss_95pct_range,mean_loss_usd_per_cargo,big_mistakes_pct_over_1usd
+Any crudes,No prediction: buy the biggest discount,40.4333,1.3032,0.0594,2606463.727,42.65
+Any crudes,API-gravity correlation,53.6333,0.7963,0.0501,1592546.8938,28.8833
+Any crudes,Nearest neighbours,70.6667,0.3363,0.0267,672595.7308,13.2333
+Any crudes,ML prediction,73.9167,0.2679,0.0193,535823.3502,10.25
+Any crudes,"ML, averaged over its error bars",73.8833,0.2592,0.02,518459.2713,10.0333
+Any crudes,ML + simulated distillation,87.95,0.0516,0.0051,103205.1668,0.95
+Similar crudes (within 3 API),No prediction: buy the biggest discount,39.1,1.2588,0.0572,2517521.3402,42.7667
+Similar crudes (within 3 API),API-gravity correlation,50.6167,0.8525,0.05,1705090.174,30.8
+Similar crudes (within 3 API),Nearest neighbours,68.4333,0.3577,0.0256,715487.0739,13.95
+Similar crudes (within 3 API),ML prediction,72.3833,0.288,0.0196,575921.5271,10.9667
+Similar crudes (within 3 API),"ML, averaged over its error bars",72.1,0.278,0.0181,556023.941,10.85
+Similar crudes (within 3 API),ML + simulated distillation,86.9333,0.0568,0.0054,113547.3546,1.05

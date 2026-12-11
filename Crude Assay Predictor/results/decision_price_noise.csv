@@ -1,0 +1,37 @@
+slate,offer_noise_usd_bbl,rule,right_choice_pct,mean_loss_usd_bbl
+Any crudes,0.5,No prediction: buy the biggest discount,30.2833,1.6695
+Any crudes,0.5,API-gravity correlation,48.0167,0.9068
+Any crudes,0.5,Nearest neighbours,67.4667,0.3631
+Any crudes,0.5,ML prediction,72.25,0.2828
+Any crudes,0.5,"ML, averaged over its error bars",72.1333,0.2715
+Any crudes,0.5,ML + simulated distillation,86.4667,0.0575
+Any crudes,1.0,No prediction: buy the biggest discount,40.4333,1.3032
+Any crudes,1.0,API-gravity correlation,53.6333,0.7963
+Any crudes,1.0,Nearest neighbours,70.6667,0.3363
+Any crudes,1.0,ML prediction,73.9167,0.2679
+Any crudes,1.0,"ML, averaged over its error bars",73.8833,0.2592
+Any crudes,1.0,ML + simulated distillation,87.95,0.0516
+Any crudes,2.0,No prediction: buy the biggest discount,56.5,0.8541
+Any crudes,2.0,API-gravity correlation,65.05,0.5585
+Any crudes,2.0,Nearest neighbours,76.1,0.2533
+Any crudes,2.0,ML prediction,79.2667,0.2031
+Any crudes,2.0,"ML, averaged over its error bars",78.7333,0.2044
+Any crudes,2.0,ML + simulated distillation,90.2333,0.0415
+Similar crudes (within 3 API),0.5,No prediction: buy the biggest discount,28.6167,1.6246
+Similar crudes (within 3 API),0.5,API-gravity correlation,44.1833,1.0059
+Similar crudes (within 3 API),0.5,Nearest neighbours,65.9,0.3766
+Similar crudes (within 3 API),0.5,ML prediction,70.1667,0.3146
+Similar crudes (within 3 API),0.5,"ML, averaged over its error bars",69.9,0.3024
+Similar crudes (within 3 API),0.5,ML + simulated distillation,85.5667,0.0614
+Similar crudes (within 3 API),1.0,No prediction: buy the biggest discount,39.1,1.2588
+Similar crudes (within 3 API),1.0,API-gravity correlation,50.6167,0.8525
+Similar crudes (within 3 API),1.0,Nearest neighbours,68.4333,0.3577
+Similar crudes (within 3 API),1.0,ML prediction,72.3833,0.288
+Similar crudes (within 3 API),1.0,"ML, averaged over its error bars",72.1,0.278
+Similar crudes (within 3 API),1.0,ML + simulated distillation,86.9333,0.0568
+Similar crudes (within 3 API),2.0,No prediction: buy the biggest discount,56.0667,0.8102
+Similar crudes (within 3 API),2.0,API-gravity correlation,63.7167,0.5823
+Similar crudes (within 3 API),2.0,Nearest neighbours,74.7333,0.2767
+Similar crudes (within 3 API),2.0,ML prediction,77.3333,0.2277
+Similar crudes (within 3 API),2.0,"ML, averaged over its error bars",77.2167,0.2198
+Similar crudes (within 3 API),2.0,ML + simulated distillation,89.2667,0.0456

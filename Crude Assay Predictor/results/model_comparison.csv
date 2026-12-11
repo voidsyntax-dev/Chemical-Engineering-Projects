@@ -1,0 +1,9 @@
+model,yield_error_wt_pct,sulfur_error_wt_pct,skill_pct
+Ensemble,1.92,0.0643,61.3902
+Extra trees,2.0974,0.0668,59.051
+Quadratic regression,2.0088,0.0733,59.0123
+Gaussian process,2.0677,0.0703,58.1286
+Nearest neighbours,2.2536,0.0681,56.9414
+Gradient boosting,2.2954,0.0717,55.259
+API-gravity correlation,2.6949,0.0724,51.6891
+Average crude,6.7627,0.2057,0.0

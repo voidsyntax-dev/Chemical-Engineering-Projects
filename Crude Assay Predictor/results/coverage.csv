@@ -1,0 +1,10 @@
+property,inside_80pct_bar,inside_80pct_bar_fixed_width,inside_90pct_bar,inside_90pct_bar_fixed_width,median_80pct_halfwidth_wt
+Naphtha yield,80.556,79.444,89.444,88.889,3.12
+Kerosene yield,81.111,81.667,91.111,90.0,1.685
+Diesel yield,80.556,78.889,90.0,90.0,3.577
+VGO yield,79.444,78.889,89.444,89.444,2.602
+Residue yield,83.889,81.667,89.444,90.0,3.005
+Kerosene sulfur,81.111,83.333,91.667,91.111,0.026
+Diesel sulfur,80.0,82.222,90.0,90.0,0.05
+VGO sulfur,79.191,78.613,91.329,90.751,0.066
+Residue sulfur,80.24,80.838,90.419,91.018,0.124

@@ -1,0 +1,7 @@
+method,right_choice_pct,mean_loss_usd_bbl,prices
+API-gravity correlation,53.717,0.774,2025 prices
+Nearest neighbours,69.983,0.336,2025 prices
+ML ensemble,74.35,0.258,2025 prices
+API-gravity correlation,51.283,0.933,Illustrative prices
+Nearest neighbours,67.883,0.425,Illustrative prices
+ML ensemble,73.0,0.318,Illustrative prices

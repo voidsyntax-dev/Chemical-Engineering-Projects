@@ -96,6 +96,7 @@ const F = {
     ["target_duty_w","Target duty","W"],["tube_length_m","Tube length","m"],["tube_inner_diameter_m","Tube inner dia.","m"],
     ["tube_passes","Tube passes","-"],["wall_conductivity_w_m_k","Wall conductivity","W/m/K"],
     ["fouling_inner_m2_k_w","Fouling, tube side","m²K/W"],["fouling_outer_m2_k_w","Fouling, shell side","m²K/W"],
+    ["transitional_h_margin","Transitional-flow margin on tube h (0 = off)","fraction"],
   ],
   stream: [
     ["mass_flow_kg_s","Mass flow","kg/s"],["inlet_temperature_k","Inlet T","K"],["outlet_temperature_k","Outlet T","K"],
@@ -114,10 +115,14 @@ const F = {
   ],
   mechanical: [["design_pressure_pa","Design pressure (assumed)","Pa"],["allowable_stress_pa","Allowable stress (assumed)","Pa"]],
 };
-const DEFAULTS = {wall_conductivity_w_m_k:16, fouling_inner_m2_k_w:0.0002, fouling_outer_m2_k_w:0.0001, baffle_cut_fraction:0.25,
+const DEFAULTS = {transitional_h_margin:0.2, wall_conductivity_w_m_k:16,fouling_inner_m2_k_w:0.0002, fouling_outer_m2_k_w:0.0001, baffle_cut_fraction:0.25,
   tube_to_baffle_clearance_m:0.0008, shell_to_baffle_clearance_m:0.003, seal_strips:0, minimum_duty_fraction:1, max_iterations:2000,
   max_shell_diameter_m:2, max_tube_pressure_drop_pa:100000, max_shell_pressure_drop_pa:50000, design_pressure_pa:1e6, allowable_stress_pa:1.1e8};
-const SELECTS = {hot_stream_side:["shell","tube"], tube_layout:["triangular","square"], objective:["area","pressure_drop","cost"]};
+const SELECTS = {hot_stream_side:["shell","tube"], tube_layout:["triangular","square"], objective:["area","pressure_drop","cost"],
+  // value, label; the roughness values live in hydraulics.py (ROUGHNESS_PRESETS_M)
+  tube_roughness_preset:[["carbon_steel","Carbon / commercial steel (0.045 mm)"],["stainless_steel","Stainless steel (0.015 mm)"],
+    ["drawn_tubing","Drawn copper or brass (0.0015 mm)"],["galvanized_steel","Galvanized steel (0.15 mm)"],["cast_iron","Cast iron (0.26 mm)"],
+    ["custom","Custom value…"]]};
 let mode = "design";
 const $ = s => document.querySelector(s);
 
@@ -127,19 +132,21 @@ function field(path, label, unit, optional, seed) {
 }
 function select(path, label) {
   const id = "f_" + path.replace(/\./g, "__");
-  return `<label><span>${label}</span><select id="${id}" data-path="${path}">${SELECTS[path.split(".").pop()].map(o => `<option>${o}</option>`).join("")}</select></label>`;
+  const option = o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`;
+  return `<label><span>${label}</span><select id="${id}" data-path="${path}">${SELECTS[path.split(".").pop()].map(option).join("")}</select></label>`;
 }
 function build() {
   const stream = (key, title) => `<section class="card"><h2>${title}</h2><div class="grid">${F.stream.map(([k,l,u,o]) => field(key + "." + k, l, u, o)).join("")}</div></section>`;
   $("#formView").innerHTML =
-    `<section class="card"><h2>Duty &amp; tubes</h2><div class="grid">${F.top.map(([k,l,u]) => field(k,l,u)).join("")}${select("hot_stream_side","Hot stream on")}</div>
+    `<section class="card"><h2>Duty &amp; tubes</h2><div class="grid">${F.top.map(([k,l,u]) => field(k,l,u)).join("")}${select("hot_stream_side","Hot stream on")}${select("tube_roughness_preset","Tube material (roughness)")}${field("tube_roughness_m","Custom roughness","m")}</div>
       <div id="balance" class="balance"></div></section>` +
     stream("hot_stream","Hot stream") + stream("cold_stream","Cold stream") +
     `<section class="card"><h2>Bundle &amp; baffles</h2><div class="grid">${F.geometry.map(([k,l,u,s]) => field("geometry." + k,l,u,false,s)).join("")}${select("geometry.tube_layout","Layout")}</div>
       <p class="hint" id="seedHint">In Design mode the shell ID, tube count and baffle spacing are only a starting point; the solver chooses them.</p></section>` +
     `<section class="card"><h2>Constraints</h2><div class="grid">${F.constraints.map(([k,l,u]) => field("constraints." + k,l,u)).join("")}${select("constraints.objective","Objective")}</div></section>` +
     `<section class="card"><h2>Tube-sheet screen</h2><div class="grid">${F.mechanical.map(([k,l,u]) => field("mechanical." + k,l,u)).join("")}</div></section>`;
-  document.querySelectorAll("[data-path]").forEach(el => el.addEventListener("input", () => { balance(); save(); syncJson(); }));
+  document.querySelectorAll("[data-path]").forEach(el => el.addEventListener("input", () => { showRoughness(); balance(); save(); syncJson(); }));
+  showRoughness();
 }
 const get = (o, p) => p.split(".").reduce((a, k) => a == null ? undefined : a[k], o);
 function set(o, p, v) { const ks = p.split("."); ks.slice(0, -1).forEach(k => o = o[k] ??= {}); o[ks.at(-1)] = v; }
@@ -152,16 +159,23 @@ function collect() {
     if (el.value.trim() === "") { if (!el.dataset.optional && !(p.split(".").pop() in DEFAULTS)) set(doc, p, null); return; }
     set(doc, p, Number(el.value));
   });
+  // The input takes a preset name or a custom number, never both.
+  if (doc.tube_roughness_preset === "custom") delete doc.tube_roughness_preset;
+  else delete doc.tube_roughness_m;
   return doc;
+}
+function showRoughness() {
+  $("#f_tube_roughness_m").parentElement.style.display = $("#f_tube_roughness_preset").value === "custom" ? "" : "none";
 }
 function fill(doc) {
   document.querySelectorAll("[data-path]").forEach(el => {
     let v = get(doc, el.dataset.path);
     if (v === undefined) v = DEFAULTS[el.dataset.path.split(".").pop()];
+    if (el.dataset.path === "tube_roughness_preset" && "tube_roughness_m" in doc) v = "custom";
     if (el.tagName === "SELECT") { el.value = v ?? el.options[0].value; return; }  // omitted dropdown -> first option
     el.value = v ?? "";
   });
-  balance(); syncJson();
+  showRoughness(); balance(); syncJson();
 }
 function balance() {
   const d = collect(), n = x => (typeof x === "number" ? x : NaN);

@@ -17,6 +17,16 @@ class PressureDropResult:
     friction_factor: float
 
 
+# Typical absolute roughness of new tube, m (standard Moody-chart handbook values).
+ROUGHNESS_PRESETS_M = {
+    "carbon_steel": 4.5e-5,  # also "commercial steel"
+    "stainless_steel": 1.5e-5,
+    "drawn_tubing": 1.5e-6,  # drawn copper, brass and similar
+    "galvanized_steel": 1.5e-4,
+    "cast_iron": 2.6e-4,
+}
+DEFAULT_ROUGHNESS_M = ROUGHNESS_PRESETS_M["carbon_steel"]
+
 RE_LAMINAR_MAX = 2300.0  # laminar friction 64/Re up to here
 RE_TURBULENT_MIN = 4000.0  # Colebrook--White from here; linear blend in between
 
@@ -75,8 +85,8 @@ def tube_side_pressure_drop(
     tube_inner_diameter_m: float,
     number_of_tubes: int,
     tube_passes: int = 1,
-    roughness_m: float = 1.5e-6,
-    return_loss_coefficient: float = 1.5,
+    roughness_m: float = DEFAULT_ROUGHNESS_M,
+    return_loss_coefficient: float = 2.5,
     nozzle_loss_coefficient: float = 1.0,
 ) -> PressureDropResult:
     """Calculate tube friction, return, and nozzle pressure losses.
@@ -84,9 +94,13 @@ def tube_side_pressure_drop(
     Mass flow is kg/s, density kg/m³, viscosity Pa·s, lengths and roughness m,
     and the result components are Pa.  Tube count must be divisible by the
     number of passes.  Darcy--Weisbach friction is evaluated over the total
-    tube path length; return-loss K is applied once per pass transition and
-    nozzle K is applied at both nozzles.  This is a preliminary mechanical
-    estimate and fittings should be replaced by vendor data for final design.
+    tube path length, with the default roughness of carbon steel (0.045 mm); see
+    ``ROUGHNESS_PRESETS_M`` for other materials.
+    Return-loss K (entry, exit and turning losses) is applied once per tube
+    pass, 2.5 velocity heads by default as in Sinnott, Coulson & Richardson
+    Vol. 6, eq. 12.20; nozzle K is applied at both nozzles.  This is a
+    preliminary estimate and fittings should be replaced by vendor data for
+    final design.
     """
     for name, value in (("mass_flow_kg_s", mass_flow_kg_s), ("density_kg_m3", density_kg_m3), ("viscosity_pa_s", viscosity_pa_s), ("tube_length_m", tube_length_m), ("tube_inner_diameter_m", tube_inner_diameter_m)):
         if value <= 0 or not math.isfinite(value):
@@ -102,7 +116,7 @@ def tube_side_pressure_drop(
     f = colebrook_white(reynolds, roughness_m, tube_inner_diameter_m)
     dynamic_pressure = density_kg_m3 * velocity**2 / 2
     friction = f * (tube_length_m * tube_passes / tube_inner_diameter_m) * dynamic_pressure
-    return_loss = max(0, tube_passes - 1) * return_loss_coefficient * dynamic_pressure
+    return_loss = tube_passes * return_loss_coefficient * dynamic_pressure
     nozzle_loss = 2 * nozzle_loss_coefficient * dynamic_pressure
     return PressureDropResult(friction + return_loss + nozzle_loss, friction, return_loss, nozzle_loss, velocity, reynolds, f)
 

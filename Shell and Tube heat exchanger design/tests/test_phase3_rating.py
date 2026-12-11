@@ -48,7 +48,8 @@ def test_friction_factor_is_continuous_across_regimes():
 
 
 def test_straight_tube_pressure_drop_hand_calculation():
-    result = tube_side_pressure_drop(0.01, 1000, 0.001, 10, 0.01, 1, 1, roughness_m=0, nozzle_loss_coefficient=0)
+    result = tube_side_pressure_drop(0.01, 1000, 0.001, 10, 0.01, 1, 1, roughness_m=0,
+                                     return_loss_coefficient=0, nozzle_loss_coefficient=0)
     velocity = 0.01 / (1000 * math.pi * 0.01**2 / 4)
     reynolds = 1000 * velocity * 0.01 / 0.001
     expected = (64 / reynolds) * 10 / 0.01 * 1000 * velocity**2 / 2
@@ -60,8 +61,9 @@ def test_return_and_nozzle_losses_use_dynamic_pressure():
     one = tube_side_pressure_drop(1.0, 1000, 0.001, 5, 0.02, 20, 1)
     four = tube_side_pressure_drop(1.0, 1000, 0.001, 5, 0.02, 20, 4)
     q = 1000 * one.velocity_m_s**2 / 2
-    assert one.return_loss_pa == 0 and one.nozzle_loss_pa == pytest.approx(2 * 1.0 * q)
-    assert four.return_loss_pa == pytest.approx(3 * 1.5 * (1000 * four.velocity_m_s**2 / 2))
+    assert one.return_loss_pa == pytest.approx(1 * 2.5 * q)
+    assert one.nozzle_loss_pa == pytest.approx(2 * 1.0 * q)
+    assert four.return_loss_pa == pytest.approx(4 * 2.5 * (1000 * four.velocity_m_s**2 / 2))
     assert four.friction_pa > 4 * one.friction_pa  # higher velocity AND four passes of length
 
 
@@ -133,7 +135,8 @@ def test_single_tube_pass_is_counterflow_with_unit_f():
 def test_tube_side_cooling_uses_exponent_0_3():
     # Hot stream on the tube side: the tube fluid is being cooled.
     case = make_case(hot_on_shell_side=False, tube_fluid=HOT, shell_fluid=COLD,
-                     tube_mass_flow_kg_s=4.18 * 3, shell_mass_flow_kg_s=2.0 * 3, target_duty_w=501_600.0 * 3)
+                     tube_mass_flow_kg_s=4.18 * 3, shell_mass_flow_kg_s=2.0 * 3, target_duty_w=501_600.0 * 3,
+                     transitional_h_margin=0)  # this flow is transitional; test the correlation alone
     geometry = BundleGeometry(0.65, 0.01905, 0.0254, 240, baffle_spacing_m=0.2)
     r = rate_exchanger(case, geometry, 2)
     expected = tube_side_h(case.tube_mass_flow_kg_s, HOT.density_kg_m3, HOT.viscosity_pa_s, HOT.conductivity_w_m_k,

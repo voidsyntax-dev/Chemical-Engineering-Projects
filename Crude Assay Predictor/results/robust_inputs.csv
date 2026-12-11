@@ -1,0 +1,7 @@
+inputs,yield_error_wt_pct,sulfur_error_wt_pct
+all four tests,1.924,0.0646
+without API gravity,2.1642,0.0664
+without sulfur,2.1629,0.0669
+without viscosity,2.2715,0.0693
+without acidity (TAN),1.8814,0.0652
+API gravity and sulfur only,2.1964,0.0685

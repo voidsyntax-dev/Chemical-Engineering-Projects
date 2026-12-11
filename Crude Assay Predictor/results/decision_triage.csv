@@ -1,0 +1,127 @@
+slate,method,lab_assay_share_pct,mean_loss_usd_bbl
+Any crudes,Pick by expected loss,0,0.2592
+Any crudes,Pick by expected loss,5,0.2219
+Any crudes,Pick by expected loss,10,0.1915
+Any crudes,Pick by expected loss,15,0.1658
+Any crudes,Pick by expected loss,20,0.1423
+Any crudes,Pick by expected loss,25,0.1252
+Any crudes,Pick by expected loss,30,0.1065
+Any crudes,Pick by expected loss,35,0.0893
+Any crudes,Pick by expected loss,40,0.0728
+Any crudes,Pick by expected loss,45,0.0591
+Any crudes,Pick by expected loss,50,0.0489
+Any crudes,Pick by expected loss,55,0.0388
+Any crudes,Pick by expected loss,60,0.0304
+Any crudes,Pick by expected loss,65,0.025
+Any crudes,Pick by expected loss,70,0.0182
+Any crudes,Pick by expected loss,75,0.0131
+Any crudes,Pick by expected loss,80,0.0074
+Any crudes,Pick by expected loss,85,0.0053
+Any crudes,Pick by expected loss,90,0.0032
+Any crudes,Pick by expected loss,95,0.0005
+Any crudes,Pick by expected loss,100,0.0
+Any crudes,Pick by low confidence,0,0.2592
+Any crudes,Pick by low confidence,5,0.2226
+Any crudes,Pick by low confidence,10,0.1896
+Any crudes,Pick by low confidence,15,0.1656
+Any crudes,Pick by low confidence,20,0.1399
+Any crudes,Pick by low confidence,25,0.1177
+Any crudes,Pick by low confidence,30,0.0999
+Any crudes,Pick by low confidence,35,0.0843
+Any crudes,Pick by low confidence,40,0.071
+Any crudes,Pick by low confidence,45,0.0552
+Any crudes,Pick by low confidence,50,0.0429
+Any crudes,Pick by low confidence,55,0.0357
+Any crudes,Pick by low confidence,60,0.028
+Any crudes,Pick by low confidence,65,0.02
+Any crudes,Pick by low confidence,70,0.0146
+Any crudes,Pick by low confidence,75,0.0102
+Any crudes,Pick by low confidence,80,0.0056
+Any crudes,Pick by low confidence,85,0.0033
+Any crudes,Pick by low confidence,90,0.0022
+Any crudes,Pick by low confidence,95,0.0003
+Any crudes,Pick by low confidence,100,0.0
+Any crudes,Pick at random,0,0.2592
+Any crudes,Pick at random,5,0.2499
+Any crudes,Pick at random,10,0.2359
+Any crudes,Pick at random,15,0.2225
+Any crudes,Pick at random,20,0.2063
+Any crudes,Pick at random,25,0.1924
+Any crudes,Pick at random,30,0.1803
+Any crudes,Pick at random,35,0.1681
+Any crudes,Pick at random,40,0.1541
+Any crudes,Pick at random,45,0.1404
+Any crudes,Pick at random,50,0.1271
+Any crudes,Pick at random,55,0.1127
+Any crudes,Pick at random,60,0.1015
+Any crudes,Pick at random,65,0.0926
+Any crudes,Pick at random,70,0.0821
+Any crudes,Pick at random,75,0.0677
+Any crudes,Pick at random,80,0.053
+Any crudes,Pick at random,85,0.0398
+Any crudes,Pick at random,90,0.0284
+Any crudes,Pick at random,95,0.0129
+Any crudes,Pick at random,100,0.0
+Similar crudes (within 3 API),Pick by expected loss,0,0.278
+Similar crudes (within 3 API),Pick by expected loss,5,0.2403
+Similar crudes (within 3 API),Pick by expected loss,10,0.2115
+Similar crudes (within 3 API),Pick by expected loss,15,0.1865
+Similar crudes (within 3 API),Pick by expected loss,20,0.1638
+Similar crudes (within 3 API),Pick by expected loss,25,0.1425
+Similar crudes (within 3 API),Pick by expected loss,30,0.1213
+Similar crudes (within 3 API),Pick by expected loss,35,0.1051
+Similar crudes (within 3 API),Pick by expected loss,40,0.0871
+Similar crudes (within 3 API),Pick by expected loss,45,0.0727
+Similar crudes (within 3 API),Pick by expected loss,50,0.06
+Similar crudes (within 3 API),Pick by expected loss,55,0.0481
+Similar crudes (within 3 API),Pick by expected loss,60,0.0389
+Similar crudes (within 3 API),Pick by expected loss,65,0.0278
+Similar crudes (within 3 API),Pick by expected loss,70,0.0203
+Similar crudes (within 3 API),Pick by expected loss,75,0.0144
+Similar crudes (within 3 API),Pick by expected loss,80,0.0113
+Similar crudes (within 3 API),Pick by expected loss,85,0.0079
+Similar crudes (within 3 API),Pick by expected loss,90,0.0029
+Similar crudes (within 3 API),Pick by expected loss,95,0.0007
+Similar crudes (within 3 API),Pick by expected loss,100,0.0
+Similar crudes (within 3 API),Pick by low confidence,0,0.278
+Similar crudes (within 3 API),Pick by low confidence,5,0.2385
+Similar crudes (within 3 API),Pick by low confidence,10,0.2026
+Similar crudes (within 3 API),Pick by low confidence,15,0.1769
+Similar crudes (within 3 API),Pick by low confidence,20,0.1506
+Similar crudes (within 3 API),Pick by low confidence,25,0.132
+Similar crudes (within 3 API),Pick by low confidence,30,0.1116
+Similar crudes (within 3 API),Pick by low confidence,35,0.0919
+Similar crudes (within 3 API),Pick by low confidence,40,0.0787
+Similar crudes (within 3 API),Pick by low confidence,45,0.0665
+Similar crudes (within 3 API),Pick by low confidence,50,0.0525
+Similar crudes (within 3 API),Pick by low confidence,55,0.0433
+Similar crudes (within 3 API),Pick by low confidence,60,0.0319
+Similar crudes (within 3 API),Pick by low confidence,65,0.0236
+Similar crudes (within 3 API),Pick by low confidence,70,0.0173
+Similar crudes (within 3 API),Pick by low confidence,75,0.0123
+Similar crudes (within 3 API),Pick by low confidence,80,0.009
+Similar crudes (within 3 API),Pick by low confidence,85,0.0049
+Similar crudes (within 3 API),Pick by low confidence,90,0.0027
+Similar crudes (within 3 API),Pick by low confidence,95,0.0006
+Similar crudes (within 3 API),Pick by low confidence,100,0.0
+Similar crudes (within 3 API),Pick at random,0,0.278
+Similar crudes (within 3 API),Pick at random,5,0.2629
+Similar crudes (within 3 API),Pick at random,10,0.2527
+Similar crudes (within 3 API),Pick at random,15,0.239
+Similar crudes (within 3 API),Pick at random,20,0.2222
+Similar crudes (within 3 API),Pick at random,25,0.2109
+Similar crudes (within 3 API),Pick at random,30,0.1986
+Similar crudes (within 3 API),Pick at random,35,0.1871
+Similar crudes (within 3 API),Pick at random,40,0.1749
+Similar crudes (within 3 API),Pick at random,45,0.1594
+Similar crudes (within 3 API),Pick at random,50,0.1478
+Similar crudes (within 3 API),Pick at random,55,0.1331
+Similar crudes (within 3 API),Pick at random,60,0.1221
+Similar crudes (within 3 API),Pick at random,65,0.1059
+Similar crudes (within 3 API),Pick at random,70,0.09
+Similar crudes (within 3 API),Pick at random,75,0.073
+Similar crudes (within 3 API),Pick at random,80,0.0567
+Similar crudes (within 3 API),Pick at random,85,0.0417
+Similar crudes (within 3 API),Pick at random,90,0.0262
+Similar crudes (within 3 API),Pick at random,95,0.0121
+Similar crudes (within 3 API),Pick at random,100,0.0

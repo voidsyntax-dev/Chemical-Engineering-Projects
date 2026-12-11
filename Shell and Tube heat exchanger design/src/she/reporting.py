@@ -34,6 +34,7 @@ def _rows(solution: DesignSolution, case: RatingInput, baffle: BaffleSpacingChec
         ("THERMAL", "lmtd_k", r.lmtd_k),
         ("THERMAL", "correction_factor", r.correction_factor),
         ("THERMAL", "tube_h_w_m2_k", r.tube_h_w_m2_k),
+        ("THERMAL", "tube_h_margin_applied", r.tube_h_margin_applied),
         ("THERMAL", "shell_h_w_m2_k", r.shell_h_w_m2_k),
         ("THERMAL", "overall_u_w_m2_k", r.overall_u_w_m2_k),
         ("HYDRAULIC", "tube_pressure_drop_pa", r.tube_pressure_drop_pa),

@@ -1,0 +1,19 @@
+PREHEAT TRAIN ON 180 PUBLISHED ASSAYS (125 crudes)
+
+Furnace and heater duty from the full assays: 46.0 to 125.7 MW, median 53.0 MW (design crude 44.8 MW)
+
+Error against the full assay         crudes   typical MW   9 in 10 MW     worst MW
+All: four lab tests                     180          0.6          2.9         21.4
+All: assume an average crude            180          4.6         14.2         72.0
+
+API under 25: four lab tests             21          0.6          3.4          7.6
+API under 25: assume an average crude       21          6.3          7.8          8.1
+
+API 25 to 35: four lab tests             82          0.5          1.6          5.8
+API 25 to 35: assume an average crude       82          3.7          6.0          8.0
+
+API over 35: four lab tests              77          0.7          3.8         21.4
+API over 35: assume an average crude       77          5.0         36.9         72.0
+
+typical = median error.  9 in 10 = nine crudes out of ten have an error no larger than this.
+Same simplifications as crude_switch.py; very light crudes are far from the design case.

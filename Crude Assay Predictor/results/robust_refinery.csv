@@ -1,0 +1,51 @@
+refinery,slate,rule,mean_loss_usd_bbl,right_choice_pct
+Base refinery,Any crudes,ML prediction,0.2635,73.425
+Base refinery,Any crudes,Quadratic regression,0.3023,70.775
+Base refinery,Any crudes,Nearest neighbours,0.3372,69.325
+Base refinery,Any crudes,API-gravity correlation,0.7626,53.125
+Base refinery,Any crudes,No prediction,1.2986,39.05
+Base refinery,Similar crudes (within 3 API),ML prediction,0.2826,71.825
+Base refinery,Similar crudes (within 3 API),Quadratic regression,0.3067,70.525
+Base refinery,Similar crudes (within 3 API),Nearest neighbours,0.3563,68.025
+Base refinery,Similar crudes (within 3 API),API-gravity correlation,0.8317,51.25
+Base refinery,Similar crudes (within 3 API),No prediction,1.2308,40.675
+No coker,Any crudes,ML prediction,0.2719,73.475
+No coker,Any crudes,Quadratic regression,0.3174,70.675
+No coker,Any crudes,Nearest neighbours,0.3338,69.825
+No coker,Any crudes,API-gravity correlation,0.7746,53.125
+No coker,Any crudes,No prediction,1.329,39.0
+No coker,Similar crudes (within 3 API),ML prediction,0.2862,71.55
+No coker,Similar crudes (within 3 API),Quadratic regression,0.3244,69.55
+No coker,Similar crudes (within 3 API),Nearest neighbours,0.3547,67.85
+No coker,Similar crudes (within 3 API),API-gravity correlation,0.823,51.875
+No coker,Similar crudes (within 3 API),No prediction,1.2629,40.35
+Small sulfur plant,Any crudes,ML prediction,0.2858,71.95
+Small sulfur plant,Any crudes,Quadratic regression,0.3338,69.2
+Small sulfur plant,Any crudes,Nearest neighbours,0.3381,69.55
+Small sulfur plant,Any crudes,API-gravity correlation,0.7316,53.65
+Small sulfur plant,Any crudes,No prediction,1.2148,40.1
+Small sulfur plant,Similar crudes (within 3 API),ML prediction,0.3004,70.5
+Small sulfur plant,Similar crudes (within 3 API),Quadratic regression,0.3307,68.975
+Small sulfur plant,Similar crudes (within 3 API),Nearest neighbours,0.3543,68.175
+Small sulfur plant,Similar crudes (within 3 API),API-gravity correlation,0.7676,51.725
+Small sulfur plant,Similar crudes (within 3 API),No prediction,1.1604,42.125
+No hydrocracker,Any crudes,ML prediction,0.2541,75.325
+No hydrocracker,Any crudes,Quadratic regression,0.2965,73.275
+No hydrocracker,Any crudes,Nearest neighbours,0.3201,71.65
+No hydrocracker,Any crudes,API-gravity correlation,0.7552,56.15
+No hydrocracker,Any crudes,No prediction,1.5619,36.75
+No hydrocracker,Similar crudes (within 3 API),ML prediction,0.2788,72.625
+No hydrocracker,Similar crudes (within 3 API),Quadratic regression,0.2983,71.15
+No hydrocracker,Similar crudes (within 3 API),Nearest neighbours,0.3506,68.75
+No hydrocracker,Similar crudes (within 3 API),API-gravity correlation,0.8122,53.225
+No hydrocracker,Similar crudes (within 3 API),No prediction,1.5,38.225
+Large upgrading units,Any crudes,ML prediction,0.2819,73.25
+Large upgrading units,Any crudes,Quadratic regression,0.294,72.3
+Large upgrading units,Any crudes,Nearest neighbours,0.3905,68.9
+Large upgrading units,Any crudes,API-gravity correlation,0.9046,50.775
+Large upgrading units,Any crudes,No prediction,1.3463,38.975
+Large upgrading units,Similar crudes (within 3 API),ML prediction,0.312,71.375
+Large upgrading units,Similar crudes (within 3 API),Quadratic regression,0.3043,71.4
+Large upgrading units,Similar crudes (within 3 API),Nearest neighbours,0.3896,68.225
+Large upgrading units,Similar crudes (within 3 API),API-gravity correlation,0.9703,49.15
+Large upgrading units,Similar crudes (within 3 API),No prediction,1.3417,39.625

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .geometry import BundleGeometry
+from .hydraulics import ROUGHNESS_PRESETS_M
 from .properties import FluidProperties
 from .rating import DesignConstraints, RatingInput, solve_design
 from .reporting import generate_report
@@ -20,7 +21,8 @@ _CONSTRAINT_KEYS = {"max_tube_pressure_drop_pa", "max_shell_pressure_drop_pa", "
                     "objective", "max_iterations", "max_shell_diameter_m"}
 _TOP_KEYS = {"target_duty_w", "hot_stream", "cold_stream", "hot_stream_side", "tube_length_m",
              "tube_inner_diameter_m", "tube_passes", "geometry", "constraints", "wall_conductivity_w_m_k",
-             "fouling_inner_m2_k_w", "fouling_outer_m2_k_w"}
+             "fouling_inner_m2_k_w", "fouling_outer_m2_k_w", "tube_roughness_preset", "tube_roughness_m",
+             "transitional_h_margin"}
 
 
 def _object(mapping: dict[str, Any], key: str, allowed: set[str], path: str) -> dict[str, Any]:
@@ -66,6 +68,15 @@ def _text(mapping: dict[str, Any], key: str, where: str, default: str, choices: 
     if value not in choices:
         raise ValueError(f"{where}{key} must be one of {sorted(choices)}, got {value!r}")
     return value
+
+
+def _roughness(data: dict[str, Any]) -> float:
+    """Tube roughness in m: a custom ``tube_roughness_m`` or a named preset (default carbon steel)."""
+    if "tube_roughness_m" in data:
+        if "tube_roughness_preset" in data:
+            raise ValueError("give either tube_roughness_preset or tube_roughness_m, not both")
+        return _number(data, "tube_roughness_m", "")
+    return ROUGHNESS_PRESETS_M[_text(data, "tube_roughness_preset", "", "carbon_steel", set(ROUGHNESS_PRESETS_M))]
 
 
 def _fluid(stream: dict[str, Any], where: str) -> FluidProperties:
@@ -137,6 +148,8 @@ def parse_input(data: Any) -> tuple[RatingInput, BundleGeometry, int, DesignCons
         _optional_number(tube_stream, "wall_viscosity_pa_s", tube_label),
         _optional_number(shell_stream, "wall_viscosity_pa_s", shell_label),
         hot_on_shell_side=hot_side == "shell",
+        tube_roughness_m=_roughness(data),
+        transitional_h_margin=_number(data, "transitional_h_margin", "", 0.2),
     )
     g = "geometry."
     geometry = BundleGeometry(

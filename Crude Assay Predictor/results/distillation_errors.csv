@@ -1,0 +1,10 @@
+property,error_four_tests_wt,error_with_distillation_wt
+Naphtha yield,2.233,1.036
+Kerosene yield,1.325,1.066
+Diesel yield,2.443,1.197
+VGO yield,1.676,1.005
+Residue yield,1.936,0.74
+Kerosene sulfur,0.021,0.02
+Diesel sulfur,0.053,0.049
+VGO sulfur,0.077,0.081
+Residue sulfur,0.106,0.097

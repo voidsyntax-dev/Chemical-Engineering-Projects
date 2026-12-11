@@ -1,0 +1,4 @@
+source_of_assay,crudes,mean_loss_usd_bbl,right_choice_pct
+Another lab assay of the same crude,32,0.2948,68.0
+ML prediction,32,0.2007,72.9
+API-gravity correlation,32,0.6362,55.55

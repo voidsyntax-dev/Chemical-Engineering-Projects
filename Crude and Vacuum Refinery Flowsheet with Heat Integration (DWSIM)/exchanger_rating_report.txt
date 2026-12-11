@@ -1,0 +1,32 @@
+PREHEAT TRAIN - exchangers designed with the Shell-and-Tube tool (screening level)
+25.4 mm tubes on 31.75 mm square pitch, 6.1 m long, max 1.5 m shell, max 100 kPa per shell per side, viscosity x1
+Crude split into 2 parallel paths; each section's pressure budget is shared between its exchangers by area.
+
+No   Service                            Q MW    Shells   ID m Hot in   U tool U assume  A tool  A old dPt kPa dPs kPa
+H1   HVGO / stab. crude                  4.8   2S x 2P   0.72  shell      264      200     452    662      37      15
+H2   Vacuum Residue / stab. crude       14.6   6S x 2P   1.21  shell      163      150    2361   2782     109     288
+H3   Kerosene / desalted crude           4.5   2S x 2P   0.80  shell      263      320     581    451      38       5  *
+H4   PA-1 kerosene / desalted crude     11.5   3S x 2P   0.98   tube      395      350    1265   1482      88      77
+H5   HVGO / desalted crude               4.0   2S x 2P   0.76  shell      205      200     520    575      46       4
+H6   Vacuum Residue / desalted crude     9.9   5S x 2P   1.19  shell      128      150    2313   2144      64     142
+H7   Diesel / desalted crude             3.7   2S x 2P   0.65  shell      286      280     430    431      24       4
+H8   LVGO / desalted crude               2.8   1S x 2P   0.71  shell      264      250     333    388       4       4
+H9   PA-2 diesel / desalted crude        4.9   2S x 2P   0.80  shell      302      330     571    581      24      59
+H10  PA-4 LVGO / desalted crude          3.8   2S x 2P   0.72  shell      294      320     506    514      21      10
+H11  Atm overhead / crude                8.6   not rated: condensing vapour, the tool handles liquids only
+H12  Kerosene / crude                    4.5   2S x 2P   0.77   tube      224      320     699    426       6      48
+H13  PA-1 kerosene / crude               5.9   1S x 2P   0.62   tube      425      350     253    310     100      48
+H14  HVGO / crude                        3.1   2S x 2P   0.76  shell      123      200     521    307      49       2  *
+H15  Diesel / crude                      5.8   3S x 2P   0.80  shell      220      280     688    502      73       8  *
+H16  LVGO / crude                        5.2   1S x 2P   1.07  shell      175      250     790    512      43       2  *
+H17  PA-2 diesel / crude                 4.8   1S x 2P   0.63  shell      248      330     257    214       7      38  *
+H18  PA-4 LVGO / crude                   4.8   1S x 2P   0.57  shell      314      320     208    226      11      32
+
+Total for rated services: 12748 m2 in 76 shells (original estimate 12507 m2)
+Shells: S = in series, P = in parallel.  dP is the total through the series shells.
+*  tube flow is transitional in at least one shell; the 20 % margin on tube-side h is applied.
+
+Crude-side pressure drop through the rated exchangers, in series:
+  before desalter      2.8 bar   (budget 4.0 bar)
+  desalted crude       3.0 bar   (budget 5.5 bar)
+  stabilised crude     1.5 bar   (budget 3.5 bar)

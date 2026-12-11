@@ -88,6 +88,16 @@ The input is a JSON file. See [`sample_input.json`](sample_input.json) for the f
 - The hot duty (`m·cp·ΔT`), the cold duty and `target_duty_w` must agree within 2 %, or the input is rejected.
 - `hot_stream_side` (`"shell"` or `"tube"`) says which side the hot stream is on.
 - Unknown fields are treated as errors.
+- `transitional_h_margin` (optional, default `0.2`) is the fraction taken off tube-side h when the tube flow is transitional (Re 2,300–10,000). Set it to `0` to turn it off.
+- Tube roughness is optional. Pick a preset with `"tube_roughness_preset"`, or give your own value in metres with `"tube_roughness_m"` (not both). The web page has the same choice in a drop-down.
+
+| Preset | Roughness |
+|---|---|
+| `carbon_steel` (default, also commercial steel) | 0.045 mm |
+| `stainless_steel` | 0.015 mm |
+| `drawn_tubing` (copper, brass) | 0.0015 mm |
+| `galvanized_steel` | 0.15 mm |
+| `cast_iron` | 0.26 mm |
 
 ### Web interface
 
@@ -136,6 +146,46 @@ pytest
 ```
 
 `pytest.ini` puts `src` on the path and collects tests from `tests/`.
+
+## Validation against published examples
+
+The correlations are compared with four worked examples covering three exchangers:
+
+- **A.** Sinnott (Coulson & Richardson Vol. 6), Example 12.1: methanol cooled by water, Kern's method
+- **B.** Sinnott, Example 12.4: the same exchanger by Bell's method, with 356 mm baffle spacing
+- **C.** Sinnott, Example 12.3 (final design): kerosene heating crude oil, Kern's method
+- **D.** Kern, *Process Heat Transfer*, Example 7.3, from a [third-party worked solution](https://ftransp.wordpress.com/wp-content/uploads/2013/07/ejercicio-7-3-kern.pdf): square tube pitch
+
+| Quantity | Case | Published | This tool | Deviation |
+|---|---|---:|---:|---:|
+| F factor | A | 0.85 | 0.812 | −4.4 % |
+| F factor | C | 0.88 | 0.876 | −0.4 % |
+| F factor | D | 0.92 | 0.892 | −3.1 % |
+| Tube-side h, W/m²K | A | 3812 | 3715 | −2.5 % |
+| Tube-side h, W/m²K | C | 680 | 727 | +6.9 % |
+| Tube-side h, W/m²K | D | 738 | 903 | +22.3 % |
+| Shell-side h (Kern), W/m²K | A | 2740 | 2652 | −3.2 % |
+| Shell-side h (Kern), W/m²K | C | 1177 | 1136 | −3.5 % |
+| Shell-side h (Kern), W/m²K | D | 943 | 987 | +4.7 % |
+| Overall U (Kern), W/m²K | A | 738 | 727 | −1.4 % |
+| Overall U (Kern), W/m²K | C | 288 | 299 | +4.0 % |
+| Clean overall U (Kern), W/m²K | D | 363 | 410 | +12.7 % |
+| Ideal crossflow h, W/m²K | B | 2272 | 2208 | −2.8 % |
+| Shell-side h (Bell–Delaware), W/m²K | B | 1246 | 1433 | +15.0 % |
+| Shell-side pressure drop (Bell–Delaware), kPa | B | 8.05 | 7.15 | −11.2 % |
+| Tube-side pressure drop, kPa | A | 7.2 | 7.5 | +3.7 % |
+| Tube-side pressure drop, kPa | C | 66.0 | 62.0 | −6.1 % |
+
+The Kern comparisons use `kern_shell_side_h`; rating and design in this tool use Bell–Delaware.
+
+**Where it differs, and why**
+
+- **Tube-side pressure drop** is within 7 %. It assumes carbon-steel roughness (0.045 mm) by default and 2.5 velocity heads of losses per tube pass, plus nozzle losses.
+- **Bell–Delaware h is 15 % high.** Most of this is the leakage factor. Sinnott's shell-to-baffle leakage area is twice the one this tool calculates; using Sinnott's area brings h to 1296 W/m²K, 4 % above the book.
+- **Tube-side h in case D is 22 % high.** The flow is transitional (Re ≈ 8,200), where the tool only interpolates between the laminar and turbulent values. For Re between 2,300 and 10,000, rating and design therefore reduce tube-side h by 20 % by default (see `transitional_h_margin` under Command line). The comparison above is of the raw correlation, without this margin.
+- **F factors** differ slightly because the books read them from charts and the tool uses the exact equation.
+
+Reproduce the comparison with `python examples/validation_published.py`. The test suite checks these values too.
 
 ## Limitations
 

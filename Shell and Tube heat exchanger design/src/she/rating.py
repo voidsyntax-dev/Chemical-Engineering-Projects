@@ -8,14 +8,17 @@ from scipy.optimize import minimize_scalar
 from .bell_delaware import BellDelawareResult, bell_delaware_shell_side
 from .cost import exchanger_cost_proxy
 from .geometry import BundleGeometry, minimum_shell_diameter_m
-from .hydraulics import PressureDropResult, sieder_tate_correction, tube_side_pressure_drop
+from .hydraulics import DEFAULT_ROUGHNESS_M, PressureDropResult, sieder_tate_correction, tube_side_pressure_drop
 from .mechanical import check_baffle_spacing
 from .properties import FluidProperties
 from .thermal import (
+    NU_LAMINAR_CONSTANT_WALL_T,
+    SIEDER_TATE_EXPONENT,
     correction_factor_1_2plus,
     effectiveness_ntu,
     lmtd_counterflow,
     overall_u,
+    tube_flow_regime,
     tube_side_h,
 )
 
@@ -51,14 +54,19 @@ class RatingInput:
     shell_wall_viscosity_pa_s: float | None = None
     hot_on_shell_side: bool = True
     energy_balance_tolerance: float = 0.02
+    tube_roughness_m: float = DEFAULT_ROUGHNESS_M
+    # Fraction taken off tube-side h when the tube flow is transitional; 0 turns it off.
+    transitional_h_margin: float = 0.2
 
     def __post_init__(self) -> None:
+        if not 0 <= self.transitional_h_margin < 1:
+            raise ValueError("transitional_h_margin must be at least 0 and below 1")
         for name in ("target_duty_w", "tube_mass_flow_kg_s", "shell_mass_flow_kg_s", "tube_length_m",
                      "tube_inner_diameter_m", "wall_conductivity_w_m_k", "energy_balance_tolerance"):
             value = getattr(self, name)
             if not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be a finite positive number")
-        for name in ("fouling_inner_m2_k_w", "fouling_outer_m2_k_w"):
+        for name in ("fouling_inner_m2_k_w", "fouling_outer_m2_k_w", "tube_roughness_m"):
             if not math.isfinite(getattr(self, name)) or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be finite and non-negative")
         for name in ("tube_wall_viscosity_pa_s", "shell_wall_viscosity_pa_s"):
@@ -143,6 +151,7 @@ class RatingResult:
     meets_outlets: bool = False
     meets_pressure_drop: bool = False
     meets_geometry: bool = False
+    tube_h_margin_applied: float = 0.0  # fraction by which tube_h_w_m2_k was reduced
 
     @property
     def feasible(self) -> bool:
@@ -202,6 +211,18 @@ def rate_exchanger(
         tube_fluid.specific_heat_j_kg_k, case.tube_inner_diameter_m, geometry.tube_count, tube_passes,
         heating=tube_is_cold, wall_viscosity_pa_s=case.tube_wall_viscosity_pa_s,
     )
+    tube_dp = tube_side_pressure_drop(case.tube_mass_flow_kg_s, tube_fluid.density_kg_m3, tube_fluid.viscosity_pa_s,
+                                      case.tube_length_m, case.tube_inner_diameter_m, geometry.tube_count, tube_passes,
+                                      roughness_m=case.tube_roughness_m)
+    margin_applied = 0.0
+    if case.transitional_h_margin and tube_flow_regime(tube_dp.reynolds) == "transitional":
+        laminar_h = NU_LAMINAR_CONSTANT_WALL_T * tube_fluid.conductivity_w_m_k / case.tube_inner_diameter_m
+        if case.tube_wall_viscosity_pa_s is not None:
+            laminar_h *= (tube_fluid.viscosity_pa_s / case.tube_wall_viscosity_pa_s) ** SIEDER_TATE_EXPONENT
+        # Never go below the laminar value, so h stays continuous at the laminar limit.
+        reduced = max(laminar_h, hi * (1 - case.transitional_h_margin))
+        margin_applied = 1 - reduced / hi
+        hi = reduced
     shell = bell_delaware_shell_side(case.shell_mass_flow_kg_s, shell_fluid, geometry, tube_length_m=case.tube_length_m)
     ho = shell.corrected_h_w_m2_k
     if case.shell_wall_viscosity_pa_s is not None:
@@ -230,8 +251,6 @@ def rate_exchanger(
             f_corr = math.nan  # specified duty unreachable in one shell pass
     required_area = case.target_duty_w / (u * f_corr * lmtd) if f_corr == f_corr else math.inf
 
-    tube_dp = tube_side_pressure_drop(case.tube_mass_flow_kg_s, tube_fluid.density_kg_m3, tube_fluid.viscosity_pa_s,
-                                      case.tube_length_m, case.tube_inner_diameter_m, geometry.tube_count, tube_passes)
     shell_velocity = case.shell_mass_flow_kg_s / (shell_fluid.density_kg_m3 * shell.crossflow_area_m2)
     fraction = constraints.minimum_duty_fraction
     meets_outlets = (
@@ -249,6 +268,7 @@ def rate_exchanger(
         meets_pressure_drop=(tube_dp.total_pa <= constraints.max_tube_pressure_drop_pa
                              and shell.pressure_drop_pa <= constraints.max_shell_pressure_drop_pa),
         meets_geometry=check_baffle_spacing(geometry.shell_inner_diameter_m, geometry.baffle_spacing_m).passed,
+        tube_h_margin_applied=margin_applied,
     )
 
 

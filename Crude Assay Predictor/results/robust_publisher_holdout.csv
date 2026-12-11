@@ -1,0 +1,9 @@
+held_out_publisher,model,test_assays,training_assays,yield_error_wt_pct,sulfur_error_wt_pct
+bp,API-gravity correlation,36,105,2.4374,0.0833
+bp,Ensemble,36,105,1.6243,0.073
+equinor,API-gravity correlation,44,93,2.7648,0.0652
+equinor,Ensemble,44,93,1.9783,0.0628
+exxonmobil,API-gravity correlation,43,106,2.6403,0.0652
+exxonmobil,Ensemble,43,106,1.8661,0.0603
+totalenergies,API-gravity correlation,57,94,3.0041,0.1102
+totalenergies,Ensemble,57,94,2.3789,0.1112

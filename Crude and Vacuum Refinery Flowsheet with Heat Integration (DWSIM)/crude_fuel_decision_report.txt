@@ -1,0 +1,21 @@
+DOES FURNACE FUEL CHANGE WHICH CRUDE TO BUY?
+146 crudes with API 20-45, 6000 decisions between five crudes
+
+Furnace fuel at $5/GJ: 0.24 to 0.30 $/bbl across the crudes (middle half: 0.25 to 0.27)
+Error in that cost from using four lab tests: typical 0.003 $/bbl, 9 in 10 within 0.008
+
+Fuel at $5/GJ
+  Fuel changes which crude is truly best:              0.4 % of decisions
+  Fuel changes what the four-test buyer picks:         0.6 %
+  Error in the predicted fuel cost changes the pick:   0.2 %
+  Buyer ignoring fuel:   right  74.5 %, loses $0.255/bbl
+  Buyer including fuel:  right  74.4 %, loses $0.257/bbl
+
+Fuel at $10/GJ
+  Fuel changes which crude is truly best:              1.0 % of decisions
+  Fuel changes what the four-test buyer picks:         1.1 %
+  Error in the predicted fuel cost changes the pick:   0.5 %
+  Buyer ignoring fuel:   right  74.6 %, loses $0.253/bbl
+  Buyer including fuel:  right  74.5 %, loses $0.256/bbl
+
+Fuel comes from the simplified preheat-train model (crude_switch.py); it is rough for very light crudes.

@@ -65,7 +65,9 @@ def _warnings(case: RatingInput, rating: RatingResult, geometry_passes: int) -> 
     if regime == "laminar":
         notes.append(f"Tube-side flow is laminar (Re {tube_re:.0f}); h uses the constant Nu=3.66 and is sensitive to maldistribution and free convection.")
     elif regime == "transitional":
-        notes.append(f"Tube-side Re {tube_re:.0f} is in the transitional range (2300-10000); h is a linear blend, a screening estimate.")
+        margin = rating.tube_h_margin_applied
+        applied = f"it has been reduced by {margin:.0%} as a safety margin" if margin else "no safety margin has been applied"
+        notes.append(f"Tube-side Re {tube_re:.0f} is in the transitional range (2300-10000); h is a screening estimate and {applied}.")
     if rating.shell.reynolds <= 100:
         notes.append(f"Shell-side flow is laminar (Re {rating.shell.reynolds:.0f}); laminar Bell-Delaware terms apply.")
     if 0 < rating.correction_factor < 0.8:

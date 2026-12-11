@@ -1,0 +1,7 @@
+slate,case,right_choice_pct,mean_loss_usd_bbl
+Any crudes,ML prediction as is,73.9167,0.2679
+Any crudes,if yields were exact,93.7667,0.0274
+Any crudes,if cut sulfur were exact,72.8667,0.2816
+Similar crudes (within 3 API),ML prediction as is,72.3833,0.288
+Similar crudes (within 3 API),if yields were exact,93.4167,0.0301
+Similar crudes (within 3 API),if cut sulfur were exact,70.2833,0.3242

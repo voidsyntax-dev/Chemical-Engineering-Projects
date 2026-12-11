@@ -1,0 +1,15 @@
+slate,stated_confidence_pct,actually_right_pct,decisions
+Any crudes,35.1692,37.7176,517
+Any crudes,46.5779,53.1169,770
+Any crudes,56.2906,63.6058,893
+Any crudes,66.25,69.4761,878
+Any crudes,76.4074,82.6944,913
+Any crudes,86.3755,89.5492,976
+Any crudes,96.2987,97.056,1053
+Similar crudes (within 3 API),34.4605,36.7381,607
+Similar crudes (within 3 API),46.4686,53.0788,812
+Similar crudes (within 3 API),56.216,62.0293,956
+Similar crudes (within 3 API),66.2762,72.7674,907
+Similar crudes (within 3 API),76.0525,79.7001,867
+Similar crudes (within 3 API),86.3185,90.5478,931
+Similar crudes (within 3 API),96.1712,96.1957,920

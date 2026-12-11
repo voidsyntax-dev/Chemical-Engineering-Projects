@@ -1,0 +1,15 @@
+slate,gap_between_best_two_usd_bbl,wrong_choice_pct,decisions
+Any crudes,0-0.25,52.2911,742
+Any crudes,0.25-0.5,39.6254,694
+Any crudes,0.5-1,34.0499,1163
+Any crudes,1-1.5,24.5937,923
+Any crudes,1.5-2,17.5637,706
+Any crudes,2-3,11.4471,926
+Any crudes,over 3,5.792,846
+Similar crudes (within 3 API),0-0.25,50.5089,786
+Similar crudes (within 3 API),0.25-0.5,49.792,721
+Similar crudes (within 3 API),0.5-1,32.4185,1166
+Similar crudes (within 3 API),1-1.5,26.1458,960
+Similar crudes (within 3 API),1.5-2,15.8967,736
+Similar crudes (within 3 API),2-3,12.4138,870
+Similar crudes (within 3 API),over 3,6.1761,761

@@ -1,0 +1,11 @@
+product,2025_usd_t,source,illustrative_usd_t
+lpg,390.0,EIA 2025,520
+naphtha,537.5,scaled with diesel,600
+gasoline,715.2,EIA 2025,760
+jet,698.1,EIA 2025,790
+diesel,698.8,EIA 2025,780
+gasoil_hs,618.2,scaled with diesel,690
+fo_low_s,483.8,scaled with diesel,540
+fo_high_s,376.3,scaled with diesel,420
+dump,250.9,scaled with diesel,280
+coke,71.7,scaled with diesel,80

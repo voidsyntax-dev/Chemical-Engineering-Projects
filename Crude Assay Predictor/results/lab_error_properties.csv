@@ -1,0 +1,10 @@
+property,model_error_wt,model_error_with_lab_noise_wt,typical_shift_from_lab_noise_wt,inside_80pct_bar_clean_inputs,inside_80pct_bar_noisy_inputs,inside_widened_bar_noisy_inputs
+Naphtha yield,2.233,2.241,0.219,80.556,79.706,79.95
+Kerosene yield,1.325,1.33,0.096,81.111,80.994,81.194
+Diesel yield,2.443,2.459,0.241,80.556,79.689,80.217
+VGO yield,1.676,1.681,0.175,79.444,78.722,78.994
+Residue yield,1.936,1.958,0.226,83.889,80.683,81.233
+Kerosene sulfur,0.021,0.021,0.002,81.111,81.178,81.461
+Diesel sulfur,0.053,0.054,0.008,80.0,79.372,80.139
+VGO sulfur,0.077,0.08,0.02,79.191,74.942,78.601
+Residue sulfur,0.106,0.113,0.032,80.24,79.03,81.186
