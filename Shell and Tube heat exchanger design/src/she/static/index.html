@@ -97,6 +97,7 @@ const F = {
     ["tube_passes","Tube passes","-"],["wall_conductivity_w_m_k","Wall conductivity","W/m/K"],
     ["fouling_inner_m2_k_w","Fouling, tube side","m²K/W"],["fouling_outer_m2_k_w","Fouling, shell side","m²K/W"],
     ["transitional_h_margin","Transitional-flow margin on tube h (0 = off)","fraction"],
+    ["max_shells_in_series","Max shells in series (Design)","-"],["max_shells_in_parallel","Max shells in parallel (Design)","-"],
   ],
   stream: [
     ["mass_flow_kg_s","Mass flow","kg/s"],["inlet_temperature_k","Inlet T","K"],["outlet_temperature_k","Outlet T","K"],
@@ -115,7 +116,7 @@ const F = {
   ],
   mechanical: [["design_pressure_pa","Design pressure (assumed)","Pa"],["allowable_stress_pa","Allowable stress (assumed)","Pa"]],
 };
-const DEFAULTS = {transitional_h_margin:0.2, wall_conductivity_w_m_k:16,fouling_inner_m2_k_w:0.0002, fouling_outer_m2_k_w:0.0001, baffle_cut_fraction:0.25,
+const DEFAULTS = {max_shells_in_series:1, max_shells_in_parallel:1, transitional_h_margin:0.2,wall_conductivity_w_m_k:16,fouling_inner_m2_k_w:0.0002, fouling_outer_m2_k_w:0.0001, baffle_cut_fraction:0.25,
   tube_to_baffle_clearance_m:0.0008, shell_to_baffle_clearance_m:0.003, seal_strips:0, minimum_duty_fraction:1, max_iterations:2000,
   max_shell_diameter_m:2, max_tube_pressure_drop_pa:100000, max_shell_pressure_drop_pa:50000, design_pressure_pa:1e6, allowable_stress_pa:1.1e8};
 const SELECTS = {hot_stream_side:["shell","tube"], tube_layout:["triangular","square"], objective:["area","pressure_drop","cost"],
@@ -206,6 +207,13 @@ const mm = x => x == null ? "n/a" : (x * 1e3).toLocaleString(undefined, {maximum
 const row = (k, v, u = "") => `<tr><td>${k}</td><td class="num">${v}</td><td>${u}</td></tr>`;
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 
+function arrangementCard(a) {
+  if (!a || a.shells < 2) return "";
+  return `<section class="card"><h2>${a.shells} shells: ${a.series} in series × ${a.parallel} in parallel</h2><table>
+    ${row("Total duty", kw(a.total_duty_w), "kW")}${row("Total area", f(a.total_area_m2), "m²")}
+    ${row("Total tube-side ΔP", f(a.total_tube_dp_pa / 1e3), "kPa")}${row("Total shell-side ΔP", f(a.total_shell_dp_pa / 1e3), "kPa")}</table>
+    <p class="hint">Everything below is for one shell (the one at the hot end). The shells are identical.</p></section>`;
+}
 function render(r) {
   const g = r.geometry, t = r.thermal, h = r.hydraulic, bd = r.bell_delaware;
   const failed = r.checks.filter(c => !c.pass);
@@ -214,6 +222,7 @@ function render(r) {
   $("#results").innerHTML = `
     <div class="banner ${r.feasible ? "ok" : "bad"}">${r.feasible ? "All thermal, hydraulic and geometry checks pass" : "Constraint violation: " + failed.map(c => c.name).join(", ")}
       <small>${r.iterations ? r.iterations + " rating evaluations in the search" : "Rated the geometry as entered"}</small></div>
+    ${arrangementCard(r.arrangement)}
     <div class="tiles">
       <div class="tile"><b>${g.tube_count}</b><span>tubes · ${g.tube_passes} pass${g.tube_passes > 1 ? "es" : ""}</span></div>
       <div class="tile"><b>${mm(g.shell_inner_diameter_m)} mm</b><span>shell ID</span></div>

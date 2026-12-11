@@ -6,10 +6,11 @@ import math
 from pathlib import Path
 from typing import Any
 
+from .arrangement import solve_arrangement
 from .geometry import BundleGeometry
 from .hydraulics import ROUGHNESS_PRESETS_M
 from .properties import FluidProperties
-from .rating import DesignConstraints, RatingInput, solve_design
+from .rating import DesignConstraints, RatingInput
 from .reporting import generate_report
 
 _STREAM_KEYS = {"mass_flow_kg_s", "inlet_temperature_k", "outlet_temperature_k", "density_kg_m3",
@@ -22,7 +23,8 @@ _CONSTRAINT_KEYS = {"max_tube_pressure_drop_pa", "max_shell_pressure_drop_pa", "
 _TOP_KEYS = {"target_duty_w", "hot_stream", "cold_stream", "hot_stream_side", "tube_length_m",
              "tube_inner_diameter_m", "tube_passes", "geometry", "constraints", "wall_conductivity_w_m_k",
              "fouling_inner_m2_k_w", "fouling_outer_m2_k_w", "tube_roughness_preset", "tube_roughness_m",
-             "transitional_h_margin"}
+             "transitional_h_margin", "max_shells_in_series", "max_shells_in_parallel"}
+MAX_SHELLS_PER_DIRECTION = 12
 
 
 def _object(mapping: dict[str, Any], key: str, allowed: set[str], path: str) -> dict[str, Any]:
@@ -79,6 +81,17 @@ def _roughness(data: dict[str, Any]) -> float:
     return ROUGHNESS_PRESETS_M[_text(data, "tube_roughness_preset", "", "carbon_steel", set(ROUGHNESS_PRESETS_M))]
 
 
+def shell_maxima(data: dict[str, Any]) -> tuple[int, int]:
+    """(max shells in series, max in parallel) allowed by the input; both default to 1."""
+    maxima = []
+    for key in ("max_shells_in_series", "max_shells_in_parallel"):
+        value = _integer(data, key, "", 1)
+        if not 1 <= value <= MAX_SHELLS_PER_DIRECTION:
+            raise ValueError(f"{key} must be between 1 and {MAX_SHELLS_PER_DIRECTION}")
+        maxima.append(value)
+    return maxima[0], maxima[1]
+
+
 def _fluid(stream: dict[str, Any], where: str) -> FluidProperties:
     mean_temperature = 0.5 * (_number(stream, "inlet_temperature_k", where) + _number(stream, "outlet_temperature_k", where))
     return FluidProperties(
@@ -102,13 +115,17 @@ def parse_json(text: str) -> Any:
         raise ValueError(f"invalid JSON input: {exc.msg} at line {exc.lineno}, column {exc.colno}") from exc
 
 
-def load_input(path: str | Path) -> tuple[RatingInput, BundleGeometry, int, DesignConstraints]:
-    """Read and validate a JSON input file, returning design objects."""
+def _read_document(path: str | Path) -> Any:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
         raise ValueError(f"cannot read input file: {exc}") from exc
-    return parse_input(parse_json(text))
+    return parse_json(text)
+
+
+def load_input(path: str | Path) -> tuple[RatingInput, BundleGeometry, int, DesignConstraints]:
+    """Read and validate a JSON input file, returning design objects."""
+    return parse_input(_read_document(path))
 
 
 def parse_input(data: Any) -> tuple[RatingInput, BundleGeometry, int, DesignConstraints]:
@@ -187,11 +204,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--excel-report", default="report.xlsx")
     args = parser.parse_args(argv)
     try:
-        case, geometry, passes, constraints = load_input(args.input)
-        solution = solve_design(case, geometry, passes, constraints)
-        generate_report(solution, case, args.text_report, args.excel_report)
+        data = _read_document(args.input)
+        case, geometry, passes, constraints = parse_input(data)
+        found = solve_arrangement(case, geometry, passes, constraints, *shell_maxima(data))
+        generate_report(found.solution, found.shell_case, args.text_report, args.excel_report, arrangement=found)
     except (ValueError, RuntimeError, OSError, ArithmeticError) as exc:
         parser.error(str(exc))
+    if found.shells > 1:
+        print(f"{found.shells} shells: {found.series} in series x {found.parallel} in parallel, "
+              f"total area {found.total_area_m2:.1f} m2")
     print(f"Design complete: {args.text_report}, {args.excel_report}")
     return 0
 

@@ -16,9 +16,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from .cli import parse_input, parse_json
+from .arrangement import solve_arrangement
+from .cli import parse_input, parse_json, shell_maxima
 from .mechanical import check_baffle_spacing, fixed_tubesheet_thickness, screen_tube_vibration
-from .rating import DesignSolution, RatingInput, RatingResult, rate_exchanger, solve_design
+from .rating import RatingInput, RatingResult, rate_exchanger
 from .reporting import generate_report
 from .thermal import tube_flow_regime
 
@@ -141,8 +142,16 @@ def _payload(case: RatingInput, geometry, passes: int, rating: RatingResult, pre
 def run_design(data: Any) -> dict[str, Any]:
     data, pressure, stress = _split_mechanical(data)
     case, geometry, passes, constraints = parse_input(data)
-    solution = solve_design(case, geometry, passes, constraints)
-    return _payload(case, solution.geometry, solution.tube_passes, solution.rating, pressure, stress, constraints, solution.iterations)
+    found = solve_arrangement(case, geometry, passes, constraints, *shell_maxima(data))
+    solution = found.solution
+    payload = _payload(found.shell_case, solution.geometry, solution.tube_passes, solution.rating, pressure, stress,
+                       found.shell_limits, solution.iterations)
+    payload["arrangement"] = _clean({
+        "series": found.series, "parallel": found.parallel, "shells": found.shells,
+        "total_area_m2": found.total_area_m2, "total_duty_w": case.target_duty_w,
+        "total_tube_dp_pa": found.total_tube_pressure_drop_pa, "total_shell_dp_pa": found.total_shell_pressure_drop_pa,
+    })
+    return payload
 
 
 def run_rating(data: Any) -> dict[str, Any]:
@@ -155,9 +164,10 @@ def run_rating(data: Any) -> dict[str, Any]:
 def build_report(data: Any) -> bytes:
     data, pressure, stress = _split_mechanical(data)
     case, geometry, passes, constraints = parse_input(data)
-    solution: DesignSolution = solve_design(case, geometry, passes, constraints)
+    found = solve_arrangement(case, geometry, passes, constraints, *shell_maxima(data))
     with tempfile.TemporaryDirectory() as tmp:
-        generate_report(solution, case, Path(tmp) / "r.txt", Path(tmp) / "r.xlsx", pressure, stress)
+        generate_report(found.solution, found.shell_case, Path(tmp) / "r.txt", Path(tmp) / "r.xlsx", pressure, stress,
+                        arrangement=found)
         return (Path(tmp) / "r.xlsx").read_bytes()
 
 

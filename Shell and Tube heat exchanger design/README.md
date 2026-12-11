@@ -32,6 +32,7 @@ A Python package for preliminary thermal, hydraulic and mechanical design of she
 │   ├── bell_delaware.py    # Bell–Delaware shell-side method
 │   ├── hydraulics.py       # Tube-side pressure drop
 │   ├── rating.py           # Rating and iterative design solver
+│   ├── arrangement.py      # Shells in series and parallel
 │   ├── mechanical.py       # Tube sheet, baffles, vibration
 │   ├── cost.py             # Cost proxy
 │   ├── reporting.py        # Text and Excel reports
@@ -88,6 +89,7 @@ The input is a JSON file. See [`sample_input.json`](sample_input.json) for the f
 - The hot duty (`m·cp·ΔT`), the cold duty and `target_duty_w` must agree within 2 %, or the input is rejected.
 - `hot_stream_side` (`"shell"` or `"tube"`) says which side the hot stream is on.
 - Unknown fields are treated as errors.
+- `max_shells_in_series` and `max_shells_in_parallel` (optional, default `1`, up to `12`) let Design mode split the duty between identical shells when one is not enough. It picks the fewest shells that work. Pressure-drop limits apply to the whole path, so series shells share them. The detailed results then describe one shell, with totals shown separately.
 - `transitional_h_margin` (optional, default `0.2`) is the fraction taken off tube-side h when the tube flow is transitional (Re 2,300–10,000). Set it to `0` to turn it off.
 - Tube roughness is optional. Pick a preset with `"tube_roughness_preset"`, or give your own value in metres with `"tube_roughness_m"` (not both). The web page has the same choice in a drop-down.
 
@@ -189,7 +191,7 @@ Reproduce the comparison with `python examples/validation_published.py`. The tes
 
 ## Limitations
 
-- One shell pass only. A single tube pass is treated as counter-current; otherwise the number of tube passes must be even.
+- One shell pass per shell (shells can be combined in series and parallel in Design mode; Rate mode rates a single shell). A single tube pass is treated as counter-current; otherwise the number of tube passes must be even.
 - No phase change (no condensation or boiling).
 - Bell–Delaware covers 30° and 90° tube layouts only.
 - Tube-sheet thickness, vibration (vortex shedding only) and return/nozzle losses are rough screens.

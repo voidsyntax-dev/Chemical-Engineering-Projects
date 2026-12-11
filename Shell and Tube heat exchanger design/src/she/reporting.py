@@ -4,6 +4,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
+from .arrangement import ShellArrangement
 from .cost import exchanger_cost_proxy
 from .mechanical import BaffleSpacingCheck, VibrationScreening, check_baffle_spacing, fixed_tubesheet_thickness, screen_tube_vibration
 from .rating import DesignSolution, RatingInput
@@ -65,6 +66,7 @@ def generate_report(
     excel_path: str | Path,
     tubesheet_design_pressure_pa: float = 1.0e6,  # ASSUMED, not part of the design case
     tubesheet_allowable_stress_pa: float = 1.1e8,
+    arrangement: ShellArrangement | None = None,
 ) -> list[tuple[str, str, object]]:
     """Write a TEMA-style summary as text and an Excel workbook.
 
@@ -77,6 +79,17 @@ def generate_report(
     tubesheet = fixed_tubesheet_thickness(solution.geometry.shell_inner_diameter_m, tubesheet_design_pressure_pa, tubesheet_allowable_stress_pa)
     cost = exchanger_cost_proxy(solution.geometry.shell_inner_diameter_m, case.tube_length_m, solution.rating.area_m2)
     rows = _rows(solution, case, baffle, vibration, tubesheet, cost)
+    if arrangement is not None and arrangement.shells > 1:
+        # All later sections describe one shell.
+        rows = [
+            ("SHELL ARRANGEMENT", "shells_in_series", arrangement.series),
+            ("SHELL ARRANGEMENT", "shells_in_parallel", arrangement.parallel),
+            ("SHELL ARRANGEMENT", "total_shells", arrangement.shells),
+            ("SHELL ARRANGEMENT", "total_area_m2", arrangement.total_area_m2),
+            ("SHELL ARRANGEMENT", "total_tube_pressure_drop_pa", arrangement.total_tube_pressure_drop_pa),
+            ("SHELL ARRANGEMENT", "total_shell_pressure_drop_pa", arrangement.total_shell_pressure_drop_pa),
+            ("SHELL ARRANGEMENT", "note", "sections below describe one shell (hot end)"),
+        ] + rows
     text_file = Path(text_path)
     text_file.parent.mkdir(parents=True, exist_ok=True)
     with text_file.open("w", encoding="utf-8") as stream:

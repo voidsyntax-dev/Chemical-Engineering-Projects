@@ -61,7 +61,7 @@ The workflow runs in stages:
 2. **Thermal model:** Heat duty, LMTD with the F-correction for one shell pass and multiple tube passes, and tube-side coefficients that blend continuously through the laminar–turbulent transition, with Sieder–Tate wall correction. Rating uses effectiveness–NTU, so both stream energy balances close.
 3. **Shell side:** Bell–Delaware method following Taborek/Serth, with the five correction factors for baffle cut, leakage, bypass, unequal spacing and laminar flow. Shell pressure drop uses the window, cross-flow and end-zone terms. A Kern estimate is kept for comparison.
 4. **Hydraulics:** Tube-side pressure drop with Colebrook–White friction, plus return losses.
-5. **Design solver:** Searches tube count, tube passes, shell diameter and baffle spacing. The shell diameter is derived from the tube count so the bundle physically fits. A design is accepted only if it meets duty, outlet temperatures, both pressure-drop limits and the TEMA baffle-spacing limits.
+5. **Design solver:** Searches tube count, tube passes, shell diameter and baffle spacing. The shell diameter is derived from the tube count so the bundle physically fits. A design is accepted only if it meets duty, outlet temperatures, both pressure-drop limits and the TEMA baffle-spacing limits. When one shell is not enough, it can split the duty between shells in series and parallel.
 6. **Mechanical screening and reporting:** Tube-sheet thickness, a vortex-shedding vibration screen and a cost proxy. Results go to a text report and an Excel report, and the web interface shows pass/fail checks in Design and Rate modes.
 
 **Objective:** meet the target duty with the least heat-transfer area while staying within the pressure-drop limits.
@@ -79,7 +79,7 @@ The workflow runs in stages:
 | Shell ΔP (limit 100 kPa) | 18.9 kPa |
 | Bell–Delaware factors Jc, Jl, Jb | 1.06, 0.71, 0.72 |
 
-The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 188 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules, and a comparison with published worked examples from Sinnott and Kern.
+The solver reduced the 240-tube, 0.65 m trial geometry to a 48-tube design that passes all checks: duty, outlet temperatures, pressure drop, baffle spacing and vibration. Both outlet temperatures match the specification to within 0.0001 K. The 199 tests cover the thermal, Bell–Delaware, rating, mechanical, CLI and web-interface modules, and a comparison with published worked examples from Sinnott and Kern.
 
 ---
 

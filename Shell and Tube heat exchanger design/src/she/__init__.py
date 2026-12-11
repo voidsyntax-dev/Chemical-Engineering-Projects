@@ -17,6 +17,7 @@ from .hydraulics import PressureDropResult, colebrook_white, sieder_tate_correct
 from .rating import DesignConstraints, DesignSolution, RatingInput, RatingResult, constraint_cost, rate_exchanger, solve_design
 from .mechanical import BaffleSpacingCheck, VibrationScreening, check_baffle_spacing, fixed_tubesheet_thickness, screen_tube_vibration
 from .cost import exchanger_cost_proxy
+from .arrangement import ShellArrangement, single_shell_case, solve_arrangement
 from .reporting import generate_report
 
 __all__ = [
@@ -46,6 +47,9 @@ __all__ = [
     "DesignSolution",
     "rate_exchanger",
     "solve_design",
+    "ShellArrangement",
+    "single_shell_case",
+    "solve_arrangement",
     "constraint_cost",
     "BaffleSpacingCheck",
     "VibrationScreening",
