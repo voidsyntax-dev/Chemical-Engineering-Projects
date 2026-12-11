@@ -60,7 +60,7 @@ def main():
         print("price scenario %d of %d" % (s + 1, N_SCENARIOS), end="\r", flush=True)
 
     lines = ["DOES FURNACE FUEL CHANGE WHICH CRUDE TO BUY?",
-             "%d crudes with API %d-%d, %d decisions between five crudes" % (len(d), *API_RANGE, N_SCENARIOS * SLATES), "",
+             "%d assays with API %d-%d, %d decisions between five crudes" % (len(d), *API_RANGE, N_SCENARIOS * SLATES), "",
              "Furnace fuel at $%g/GJ: %.2f to %.2f $/bbl across the crudes (middle half: %.2f to %.2f)"
              % (FUEL_PRICES[0], true_fuel.min(), true_fuel.max(), *np.quantile(true_fuel, [0.25, 0.75])),
              "Error in that cost from using four lab tests: typical %.3f $/bbl, 9 in 10 within %.3f"

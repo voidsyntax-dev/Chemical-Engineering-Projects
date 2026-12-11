@@ -55,6 +55,8 @@ Dollar values come from a small model refinery, so read them as comparisons betw
 
 This project builds a Python package for the preliminary thermal, hydraulic and mechanical design of shell-and-tube heat exchangers. Given the two process streams, a target duty and pressure-drop limits, it either rates a fixed geometry or searches for the smallest exchanger that meets every constraint. It runs as a library, a JSON command-line tool, or a local web page.
 
+**[Try it online](https://voidsyntax-dev.github.io/Chemical-Engineering-Projects/)** (runs in your browser, nothing to install).
+
 The workflow runs in stages:
 
 1. **Input checks:** Streams, geometry and constraints are read from JSON with strict validation for unknown fields, types and NaN values. The hot duty, cold duty and target duty must agree within 2 %, so an inconsistent energy balance is rejected before any calculation.
@@ -62,7 +64,7 @@ The workflow runs in stages:
 3. **Shell side:** Bell–Delaware method following Taborek/Serth, with the five correction factors for baffle cut, leakage, bypass, unequal spacing and laminar flow. Shell pressure drop uses the window, cross-flow and end-zone terms. A Kern estimate is kept for comparison.
 4. **Hydraulics:** Tube-side pressure drop with Colebrook–White friction, plus return losses.
 5. **Design solver:** Searches tube count, tube passes, shell diameter and baffle spacing. The shell diameter is derived from the tube count so the bundle physically fits. A design is accepted only if it meets duty, outlet temperatures, both pressure-drop limits and the TEMA baffle-spacing limits. When one shell is not enough, it can split the duty between shells in series and parallel.
-6. **Mechanical screening and reporting:** Tube-sheet thickness, a vortex-shedding vibration screen and a cost proxy. Results go to a text report and an Excel report, and the web interface shows pass/fail checks in Design and Rate modes.
+6. **Mechanical screening and reporting:** Tube-sheet thickness, a vortex-shedding vibration screen and a cost proxy. Results go to a text report and an Excel report. In the web interface, one **Run** button finds the best design and shows pass/fail checks.
 
 **Objective:** meet the target duty with the least heat-transfer area while staying within the pressure-drop limits.
 

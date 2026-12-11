@@ -176,7 +176,7 @@ A lighter crude has less vacuum residue, the hottest stream, so the crude reache
 Accuracy is best for medium crudes (API 25-35: 90 % within 1.6 MW) and worst for light ones.
 
 ### Does furnace fuel change which crude to buy?
-Rarely. In 6,000 simulated choices between five crudes (146 crudes, API 20-45), each crude's furnace fuel was subtracted from
+Rarely. In 6,000 simulated choices between five crudes (146 assays, API 20-45), each crude's furnace fuel was subtracted from
 its value to the refinery. Fuel costs US$0.24-0.30 per barrel, so it differs little between crudes.
 
 | | Fuel US$5/GJ | Fuel US$10/GJ |
